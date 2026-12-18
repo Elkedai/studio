@@ -5,9 +5,10 @@ import { computed, unref } from 'vue'
 import { type TreeItem, TreeStatus } from '../../../types'
 import { useStudio } from '../../../composables/useStudio'
 import { findParentFromFsPath } from '../../../utils/tree'
+import { folderLabel, rootNavKey } from '../../../utils/breadcrumb'
 import { useI18n } from 'vue-i18n'
 
-const { context } = useStudio()
+const { context, host } = useStudio()
 const { t } = useI18n()
 
 const currentItem = computed(() => context.activeTree.value.currentItem.value)
@@ -17,7 +18,7 @@ const items = computed<BreadcrumbItem[]>(() => {
   const rootTreeItem = context.activeTree.value.rootItem.value
   const rootBreadcrumbItem = {
     icon: 'i-lucide-folder-git',
-    label: t(`studio.nav.${rootTreeItem.name.toLowerCase()}`, rootTreeItem.name),
+    label: t(`studio.nav.${rootNavKey(rootTreeItem.name)}`, rootTreeItem.name),
     onClick: () => {
       context.activeTree.value.select(rootTreeItem)
     },
@@ -33,7 +34,7 @@ const items = computed<BreadcrumbItem[]>(() => {
   while (currentTreeItem) {
     const itemToSelect = currentTreeItem
     breadcrumbItems.unshift({
-      label: currentTreeItem.name,
+      label: folderLabel(currentTreeItem, host.meta.elkedai?.folderLabels),
       onClick: async () => {
         await context.activeTree.value.select(itemToSelect)
       },
@@ -75,7 +76,7 @@ const items = computed<BreadcrumbItem[]>(() => {
     <UBreadcrumb
       :items="items"
       color="neutral"
-      :ui="{ link: 'text-sm', list: 'gap-0.5', separatorIcon: 'size-3', linkLeadingIcon: 'size-4' }"
+      :ui="{ link: 'text-sm font-medium', list: 'gap-0.5', separatorIcon: 'size-3', linkLeadingIcon: 'size-4' }"
     >
       <template #ellipsis="{ item }: { item: DropdownMenuItem }">
         <UDropdownMenu :items="item.children">

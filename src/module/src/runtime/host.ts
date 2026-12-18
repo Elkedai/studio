@@ -110,6 +110,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         get markdown() { return meta.markdownConfig.value },
       },
       defaultLocale: studioConfig.i18n?.defaultLocale || 'en',
+      elkedai: studioConfig.elkedai ?? {},
     },
     on: {
       routeChange: (fn: (to: RouteLocationNormalized, from: RouteLocationNormalized) => void) => {
