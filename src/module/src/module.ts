@@ -155,6 +155,12 @@ export interface ElkedaiOptions {
    * Display names for content folders, by exact path. Example: `{ pages: "Pagina's" }`.
    */
   folderLabels?: Record<string, string>
+  /**
+   * Show the Content/Media tabs. Set to `false` when the site offers its own navigation:
+   * the tabs hide, Media gets a "Content ›" breadcrumb and switching has no slide animation.
+   * @default true
+   */
+  tabs?: boolean
 }
 
 export interface ModuleOptions {

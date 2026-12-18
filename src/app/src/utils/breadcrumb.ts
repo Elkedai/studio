@@ -10,3 +10,8 @@ export function rootNavKey(rootName: string): string {
   const name = rootName.toLowerCase()
   return name === 'public' ? 'media' : name
 }
+
+/** Content/Media tabs are shown unless the site sets `elkedai.tabs: false` (it then offers its own navigation). */
+export function showStudioTabs(elkedai: { tabs?: boolean } | undefined): boolean {
+  return elkedai?.tabs !== false
+}

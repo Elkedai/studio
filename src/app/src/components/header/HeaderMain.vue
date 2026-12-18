@@ -7,6 +7,7 @@ import type { StudioFeature } from '../../types'
 import { useStudioState } from '../../composables/useStudioState'
 import { useAI } from '../../composables/useAI'
 import type { TabsItem } from '@nuxt/ui/components/Tabs.vue.d.ts'
+import { showStudioTabs } from '../../utils/breadcrumb'
 
 const router = useRouter()
 const route = useRoute()
@@ -14,6 +15,8 @@ const { host, context } = useStudio()
 const ai = useAI(host)
 const { t } = useI18n()
 const { setLocation, devMode } = useStudioState()
+// Hidden, not removed: the site's own navigation may still switch tabs through them.
+const showTabs = showStudioTabs(host.meta.elkedai)
 
 const items = computed(() => {
   const tabs: TabsItem[] = [
@@ -61,8 +64,12 @@ const current = computed({
 </script>
 
 <template>
-  <div class="w-full flex items-center justify-between gap-2">
+  <div
+    class="w-full flex items-center gap-2"
+    :class="showTabs ? 'justify-between' : 'justify-end'"
+  >
     <UTabs
+      :class="{ hidden: !showTabs }"
       v-model="current"
       :content="false"
       :items="items"

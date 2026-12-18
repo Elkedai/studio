@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { folderLabel, rootNavKey } from '../../../src/utils/breadcrumb'
+import { folderLabel, rootNavKey, showStudioTabs } from '../../../src/utils/breadcrumb'
 import type { TreeItem } from '../../../src/types'
 
 const folder = (fsPath: string, name: string) => ({ type: 'directory', fsPath, name, children: [], prefix: null }) as unknown as TreeItem
@@ -27,5 +27,16 @@ describe('rootNavKey', () => {
   it('keeps other roots as they are, lowercased', () => {
     expect(rootNavKey('content')).toBe('content')
     expect(rootNavKey('Content')).toBe('content')
+  })
+})
+
+describe('showStudioTabs', () => {
+  it('shows the Content/Media tabs by default', () => {
+    expect(showStudioTabs(undefined)).toBe(true)
+    expect(showStudioTabs({})).toBe(true)
+  })
+
+  it('hides them with elkedai.tabs: false', () => {
+    expect(showStudioTabs({ tabs: false })).toBe(false)
   })
 })

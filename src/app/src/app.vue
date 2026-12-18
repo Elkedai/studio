@@ -4,10 +4,13 @@ import { watch, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudioState } from './composables/useStudioState'
 import * as locales from '@nuxt/ui/locale'
+import { showStudioTabs } from './utils/breadcrumb'
 
 const { host, ui, isReady, context, documentTree } = useStudio()
 const { location, preferences } = useStudioState()
 const router = useRouter()
+// Without tabs, Content and Media switch instantly: the slide suggests tabs that aren't there.
+const showTabs = showStudioTabs(host.meta.elkedai)
 
 const uiLocale = computed(() => {
   if (host.meta.defaultLocale in locales) {
@@ -121,6 +124,11 @@ router.beforeEach((to, from) => {
               class="w-full h-full"
             />
           </Transition>
+          <component
+            :is="Component"
+            v-else-if="!showTabs"
+            class="w-full h-full"
+          />
           <Transition
             v-else
             enter-active-class="transition-translate duration-200 absolute"

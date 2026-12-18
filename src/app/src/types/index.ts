@@ -55,7 +55,7 @@ export interface StudioHost {
     }
     defaultLocale: string
     /** Elkedai fork: site-specific settings (`studio.elkedai` in nuxt.config). */
-    elkedai: { folderLabels?: Record<string, string> }
+    elkedai: { folderLabels?: Record<string, string>, tabs?: boolean }
   }
   on: {
     routeChange: (fn: (to: RouteLocationNormalized, from: RouteLocationNormalized) => void) => void
