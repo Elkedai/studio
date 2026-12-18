@@ -4,7 +4,10 @@ import { useStudio } from '../composables/useStudio'
 import { StudioItemActionId, TreeStatus, StudioFeature } from '../types'
 import { indexFirst } from '../utils/tree'
 
-const { context, documentTree } = useStudio()
+const { context, documentTree, host } = useStudio()
+
+// Elkedai fork: grouped navigation (studio.elkedai.nav) on the start screen, instead of the folder/file lists.
+const hasNav = (host.meta.elkedai?.nav?.length ?? 0) > 0
 
 const folderTree = computed(() => (documentTree.current.value || []).filter(f => f.type === 'directory'))
 const fileTree = computed(() => indexFirst((documentTree.current.value || []).filter(f => f.type === 'file')))
@@ -50,55 +53,58 @@ const showFileForm = computed(() => {
           v-else
           class="flex flex-col p-4"
         >
-          <div v-if="folderTree?.length > 0 || showFolderForm">
-            <div class="flex items-center gap-1 mb-3">
-              <UIcon
-                name="i-lucide-folder"
-                class="size-3.5 text-muted"
+          <ContentElkedaiNav v-if="hasNav && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm" />
+          <template v-else>
+            <div v-if="folderTree?.length > 0 || showFolderForm">
+              <div class="flex items-center gap-1 mb-3">
+                <UIcon
+                  name="i-lucide-folder"
+                  class="size-3.5 text-muted"
+                />
+                <h3 class="text-xs uppercase tracking-wider text-muted">
+                  {{ $t('studio.headings.directories') }}
+                </h3>
+                <UBadge
+                  v-if="folderTree?.length > 0"
+                  :label="folderTree.length.toString()"
+                  color="neutral"
+                  variant="soft"
+                  size="xs"
+                />
+                <div class="flex-1 h-px bg-border ml-2" />
+              </div>
+              <ItemTree
+                class="mb-6"
+                :tree="folderTree"
+                :show-form="showFolderForm"
+                :feature="StudioFeature.Content"
               />
-              <h3 class="text-xs uppercase tracking-wider text-muted">
-                {{ $t('studio.headings.directories') }}
-              </h3>
-              <UBadge
-                v-if="folderTree?.length > 0"
-                :label="folderTree.length.toString()"
-                color="neutral"
-                variant="soft"
-                size="xs"
-              />
-              <div class="flex-1 h-px bg-border ml-2" />
             </div>
-            <ItemTree
-              class="mb-6"
-              :tree="folderTree"
-              :show-form="showFolderForm"
-              :feature="StudioFeature.Content"
-            />
-          </div>
-          <div v-if="fileTree?.length > 0 || showFileForm">
-            <div class="flex items-center gap-1 mb-3">
-              <UIcon
-                name="i-lucide-file"
-                class="size-3.5 text-muted"
+            <div v-if="fileTree?.length > 0 || showFileForm">
+              <div class="flex items-center gap-1 mb-3">
+                <UIcon
+                  name="i-lucide-file"
+                  class="size-3.5 text-muted"
+                />
+                <h3 class="text-xs uppercase tracking-wider text-muted">
+                  {{ $t('studio.headings.files') }}
+                </h3>
+                <UBadge
+                  v-if="fileTree?.length > 0"
+                  :label="fileTree.length.toString()"
+                  color="neutral"
+                  variant="soft"
+                  size="xs"
+                />
+                <div class="flex-1 h-px bg-border ml-2" />
+              </div>
+              <ItemTree
+                :tree="fileTree"
+                :show-form="showFileForm"
+                :feature="StudioFeature.Content"
               />
-              <h3 class="text-xs uppercase tracking-wider text-muted">
-                {{ $t('studio.headings.files') }}
-              </h3>
-              <UBadge
-                v-if="fileTree?.length > 0"
-                :label="fileTree.length.toString()"
-                color="neutral"
-                variant="soft"
-                size="xs"
-              />
-              <div class="flex-1 h-px bg-border ml-2" />
             </div>
-            <ItemTree
-              :tree="fileTree"
-              :show-form="showFileForm"
-              :feature="StudioFeature.Content"
-            />
-          </div>
+          </template>
         </div>
       </template>
     </div>

@@ -1,0 +1,28 @@
+/** Elkedai fork: site-specific Studio settings (`studio.elkedai` in nuxt.config). */
+
+export type ElkedaiNavAction
+  = | { type: 'folder', name: string }
+    | { type: 'file', name: string }
+    | { type: 'media' }
+
+export interface ElkedaiNavItem {
+  label: string
+  /** Iconify name, e.g. `i-lucide-file-text`. Not shown on sub-items. */
+  icon?: string
+  action?: ElkedaiNavAction
+  children?: ElkedaiNavItem[]
+}
+
+export interface ElkedaiNavGroup {
+  label: string
+  items: ElkedaiNavItem[]
+}
+
+export interface ElkedaiOptions {
+  /** Display names for content folders in the breadcrumb, by exact path. */
+  folderLabels?: Record<string, string>
+  /** Show the Content/Media tabs (default true). */
+  tabs?: boolean
+  /** Grouped navigation on the Content start screen, instead of the folder/file lists. */
+  nav?: ElkedaiNavGroup[]
+}

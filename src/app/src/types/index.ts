@@ -7,6 +7,7 @@ import type { Repository } from './git'
 import type { ComponentMeta, CommandConfig, SuggestionConfig } from './editor'
 import type { MarkdownParsingOptions, SyntaxHighlightTheme } from './content'
 import type { CollectionInfo } from '@nuxt/content'
+import type { ElkedaiOptions } from './elkedai'
 
 export * from './file'
 export * from './item'
@@ -18,6 +19,7 @@ export * from './git'
 export * from './context'
 export * from './editor'
 export * from './config'
+export * from './elkedai'
 export * from './media'
 export * from './content'
 export * from './ai'
@@ -55,7 +57,7 @@ export interface StudioHost {
     }
     defaultLocale: string
     /** Elkedai fork: site-specific settings (`studio.elkedai` in nuxt.config). */
-    elkedai: { folderLabels?: Record<string, string>, tabs?: boolean }
+    elkedai: ElkedaiOptions
   }
   on: {
     routeChange: (fn: (to: RouteLocationNormalized, from: RouteLocationNormalized) => void) => void

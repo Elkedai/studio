@@ -6,21 +6,13 @@ import { type TreeItem, TreeStatus } from '../../../types'
 import { useStudio } from '../../../composables/useStudio'
 import { findParentFromFsPath } from '../../../utils/tree'
 import { folderLabel, rootNavKey, showStudioTabs } from '../../../utils/breadcrumb'
-import { useRouter } from 'vue-router'
-import { useStudioState } from '../../../composables/useStudioState'
-import { StudioFeature } from '../../../types'
+import { useElkedaiNav } from '../../../composables/useElkedaiNav'
 import { useI18n } from 'vue-i18n'
 
-const { context, host, documentTree } = useStudio()
-const router = useRouter()
-const { setLocation } = useStudioState()
+const { context, host } = useStudio()
 
 /** Without tabs, Media is reached from the site's menu: "Content ›" leads back to the start of Content. */
-async function backToContent() {
-  await router.push({ name: StudioFeature.Content })
-  setLocation(StudioFeature.Content, documentTree.rootItem.value.fsPath)
-  await documentTree.select(documentTree.rootItem.value)
-}
+const { backToStart } = useElkedaiNav()
 const { t } = useI18n()
 
 const currentItem = computed(() => context.activeTree.value.currentItem.value)
@@ -37,7 +29,7 @@ const items = computed<BreadcrumbItem[]>(() => {
   }
 
   const contentCrumb: BreadcrumbItem[] = rootTreeItem.name === 'public' && !showStudioTabs(host.meta.elkedai)
-    ? [{ icon: 'i-lucide-folder-git', label: t('studio.nav.content'), onClick: backToContent }]
+    ? [{ icon: 'i-lucide-folder-git', label: t('studio.nav.content'), onClick: backToStart }]
     : []
   if (contentCrumb.length) delete (rootBreadcrumbItem as BreadcrumbItem).icon
 

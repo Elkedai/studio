@@ -1,0 +1,42 @@
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useStudio } from './useStudio'
+import { useStudioState } from './useStudioState'
+import { StudioFeature, type ElkedaiNavAction } from '../types'
+import { resolveNavTarget } from '../utils/elkedai-nav'
+
+/** Set when "Content ›" on Media leads back: the nav then focuses its first item (keyboard users keep their place). */
+const focusRequested = ref(false)
+
+export function useElkedaiNav() {
+  const { host, documentTree, mediaTree } = useStudio()
+  const router = useRouter()
+  const { setLocation } = useStudioState()
+
+  const groups = host.meta.elkedai?.nav ?? []
+
+  async function open(action: ElkedaiNavAction) {
+    const target = resolveNavTarget(action, documentTree.root.value)
+    if (target === 'media') {
+      await router.push({ name: StudioFeature.Media })
+      setLocation(StudioFeature.Media, mediaTree.rootItem.value.fsPath)
+      await mediaTree.select(mediaTree.rootItem.value)
+      return
+    }
+    if (!target) {
+      console.warn('[studio] nav target not found:', action)
+      return
+    }
+    await documentTree.select(target)
+  }
+
+  /** Back to the Content start screen (the nav), from anywhere. */
+  async function backToStart() {
+    focusRequested.value = true
+    await router.push({ name: StudioFeature.Content })
+    setLocation(StudioFeature.Content, documentTree.rootItem.value.fsPath)
+    await documentTree.select(documentTree.rootItem.value)
+  }
+
+  return { groups, open, backToStart, focusRequested }
+}

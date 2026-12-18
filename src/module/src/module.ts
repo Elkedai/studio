@@ -161,6 +161,19 @@ export interface ElkedaiOptions {
    * @default true
    */
   tabs?: boolean
+  /**
+   * Grouped navigation on the Content start screen, instead of the folder/file lists.
+   * Actions: `{ type: 'folder', name: 'blog' }`, `{ type: 'file', name: 'settings.yml' }`, `{ type: 'media' }`.
+   * Icons are Iconify names (`i-lucide-file-text`).
+   */
+  nav?: Array<{ label: string, items: ElkedaiNavItem[] }>
+}
+
+export interface ElkedaiNavItem {
+  label: string
+  icon?: string
+  action?: { type: 'folder', name: string } | { type: 'file', name: string } | { type: 'media' }
+  children?: ElkedaiNavItem[]
 }
 
 export interface ModuleOptions {
