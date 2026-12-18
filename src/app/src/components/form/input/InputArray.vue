@@ -14,6 +14,11 @@ const props = defineProps({
     type: Number,
     default: 1,
   },
+  /** Label of the array field itself (e.g. "Gebruikers"), for the add button. */
+  listLabel: {
+    type: String,
+    default: '',
+  },
 })
 
 const model = defineModel({ type: Array as PropType<unknown[]>, default: () => [] })
@@ -280,7 +285,7 @@ function moveItem(index: number, offset: number) {
         icon="i-lucide-plus"
         @click="addItem"
       >
-        {{ $t('studio.form.array.addItem', { label: itemsLabel.toLowerCase() }) }}
+        {{ $t('studio.form.array.addItem', { label: (listLabel || itemsLabel).toLowerCase() }) }}
       </UButton>
     </div>
   </div>

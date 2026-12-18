@@ -97,6 +97,7 @@ function closeNestedForm() {
         v-model="(model as unknown[])"
         class="flex-1"
         :form-item="formItem.arrayItemForm"
+        :list-label="formItemInputLabel(formItem)"
         :level="level"
       />
 
@@ -144,6 +145,7 @@ function closeNestedForm() {
       v-else-if="formItem.type === 'array'"
       v-model="(model as unknown[])"
       :form-item="formItem.arrayItemForm"
+      :list-label="formItemInputLabel(formItem)"
       :level="level"
     />
 
