@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "./tiptap.css";
+@import "./page-tree.css";
 @plugin "@tailwindcss/typography";
 
 @source "../../**";

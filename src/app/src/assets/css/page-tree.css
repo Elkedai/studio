@@ -1,0 +1,159 @@
+/* Elkedai fork: page tree (components/content/ContentPageTree.vue, utils/page-tree-view.ts). Plain CSS: the tree is built as DOM. */
+.elk-tree { position: relative; padding: 0 0 1rem; }
+.elk-tree__title { margin: 0 0 0.25rem; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ui-text-highlighted); }
+.elk-tree__help { margin: 0 0 0.75rem; font-size: 12px; line-height: 18px; color: var(--ui-text-muted); }
+.elk-tree__error:empty, .elk-tree__status:empty { display: none; }
+.elk-tree__error { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #fef2f2; color: #991b1b; font-size: 13px; }
+.elk-tree__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.elk-tree__list { list-style: none; margin: 0; padding: 0; }
+.elk-tree__list .elk-tree__list { margin-left: 1.5rem; border-left: 1px solid var(--ui-border); padding-left: 0.25rem; }
+.elk-tree__row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  margin: 2px 0;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.5rem;
+  background: var(--ui-bg);
+}
+.elk-tree__handle, .elk-tree__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--ui-text-muted);
+}
+.elk-tree__handle { cursor: grab; touch-action: none; }
+.elk-tree__handle:hover { background: var(--ui-bg-elevated); color: var(--ui-text-highlighted); }
+.elk-tree__handle:focus-visible, .elk-tree__open:focus-visible, .elk-tree__more:focus-visible, .elk-tree__btn:focus-visible, .elk-tree__form-input:focus-visible, .elk-tree__search-input:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 1px;
+}
+.elk-tree__open {
+  flex: 1;
+  min-width: 0;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ui-text-highlighted);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.elk-tree__open:hover { text-decoration: underline; }
+.elk-tree__lock { display: inline-flex; color: var(--ui-text-muted); }
+.elk-tree__route { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ui-text-muted); }
+.elk-tree--dragging, .elk-tree--dragging * { cursor: grabbing !important; user-select: none; }
+.elk-tree__row--dragging { opacity: 0.45; }
+.elk-tree__row--target { border-color: var(--ui-primary); box-shadow: inset 0 0 0 1px var(--ui-primary); }
+/* Invalid target: dashed + no-drop cursor, not colour alone (WCAG 1.4.1); the reason is shown on release. */
+.elk-tree__row--invalid { border-color: #b91c1c; border-style: dashed; }
+.elk-tree__indicator { display: none; position: absolute; right: 0; height: 2px; border-radius: 1px; background: var(--ui-primary); pointer-events: none; }
+.elk-tree__indicator--invalid { height: 0; background: none; border-top: 2px dashed #b91c1c; }
+.elk-tree--dragging.elk-tree--nodrop, .elk-tree--dragging.elk-tree--nodrop * { cursor: no-drop !important; }
+.elk-tree__problems { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid #f59e0b; border-radius: 0.5rem; background: #fffbeb; color: #78350f; font-size: 13px; }
+.elk-tree__problems[hidden] { display: none; }
+.elk-tree__problems-title { margin: 0 0 0.25rem; font-weight: 600; }
+.elk-tree__problems ul { margin: 0; padding-left: 1.1rem; }
+.elk-tree__menu { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.375rem 2.25rem; }
+.elk-tree__menu-item {
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.375rem;
+  background: var(--ui-bg);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.elk-tree__menu-item:hover:not([aria-disabled]) { background: var(--ui-bg-elevated); color: var(--ui-text-highlighted); }
+.elk-tree__menu-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.elk-tree__menu-item[aria-disabled] { color: var(--ui-text-dimmed); border-style: dashed; cursor: not-allowed; }
+.elk-tree__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+}
+.elk-tree__more:hover, .elk-tree__more[aria-expanded="true"] { background: var(--ui-bg-elevated); color: var(--ui-text-highlighted); }
+.elk-tree__sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.elk-tree__search { margin: 0.5rem 0 0.5rem; }
+.elk-tree__search-input { width: 100%; padding: 0.375rem 0.625rem; border: 1px solid var(--ui-border-accented); border-radius: 0.5rem; background: var(--ui-bg); font: inherit; font-size: 14px; color: var(--ui-text-highlighted); }
+.elk-tree__search-input::placeholder { color: var(--ui-text-muted); }
+.elk-tree__empty { margin: 0.5rem 0; font-size: 13px; color: var(--ui-text-muted); }
+.elk-tree__empty[hidden], .elk-tree li[hidden] { display: none; }
+.elk-tree__menu-sep { flex-basis: 100%; height: 0; }
+.elk-tree__menu-item--danger:not([aria-disabled]) { color: #b91c1c; }
+.elk-tree__panel { margin: 0 0 0.375rem 2.25rem; }
+.elk-tree__form { padding: 0.625rem 0.75rem; border: 1px solid var(--ui-border); border-radius: 0.5rem; background: var(--ui-bg); }
+.elk-tree__confirm { border-color: #fca5a5; background: #fef2f2; }
+.elk-tree__confirm-text { margin: 0; font-size: 14px; color: var(--ui-text-highlighted); }
+.elk-tree__form-label { display: block; margin-bottom: 0.25rem; font-size: 13px; font-weight: 600; color: var(--ui-text-highlighted); }
+.elk-tree__slug { display: flex; align-items: center; border: 1px solid var(--ui-border-accented); border-radius: 0.375rem; background: var(--ui-bg); }
+.elk-tree__slug-prefix { padding-left: 0.5rem; font-size: 14px; color: var(--ui-text-muted); white-space: nowrap; }
+.elk-tree__form-input { flex: 1; min-width: 0; padding: 0.375rem 0.5rem 0.375rem 0.125rem; border: 0; border-radius: 0.375rem; background: none; font: inherit; font-size: 14px; color: var(--ui-text-highlighted); }
+.elk-tree__form-input[aria-invalid] { box-shadow: inset 0 0 0 1px #b91c1c; }
+.elk-tree__form-hint { margin: 0.25rem 0 0; font-size: 12px; color: var(--ui-text-muted); }
+.elk-tree__form-error:empty { display: none; }
+.elk-tree__form-error { margin: 0.25rem 0 0; font-size: 12px; color: #b91c1c; }
+.elk-tree__form-actions { display: flex; gap: 0.375rem; margin-top: 0.5rem; }
+.elk-tree__btn { min-height: 1.75rem; padding: 0.25rem 0.625rem; border: 1px solid var(--ui-border); border-radius: 0.375rem; background: var(--ui-bg); font: inherit; font-size: 13px; font-weight: 500; color: var(--ui-text); cursor: pointer; }
+.elk-tree__btn--primary { border-color: var(--ui-primary); background: var(--ui-primary); color: var(--ui-bg); }
+.elk-tree__btn--danger { border-color: #b91c1c; background: #b91c1c; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .elk-tree__row { transition: border-color 0.1s; }
+}
+
+
+/* New page button + form (page tree). */
+.elk-tree__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.25rem; }
+.elk-tree__head .elk-tree__title { margin: 0; }
+.elk-tree__add {
+  flex-shrink: 0;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--ui-primary);
+  color: var(--ui-bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.elk-tree__add:hover { filter: brightness(1.1); }
+.elk-tree__add:focus-visible, .elk-tree__new-input:focus-visible, .elk-tree__new-actions button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.elk-tree__new { margin: 0.5rem 0 0.75rem; padding: 0.75rem; border: 1px solid var(--ui-border); border-radius: 0.5rem; background: var(--ui-bg); }
+.elk-tree__new[hidden] { display: none; }
+.elk-tree__new-label { display: block; margin-bottom: 0.25rem; font-size: 13px; font-weight: 600; color: var(--ui-text-highlighted); }
+.elk-tree__new-input { width: 100%; padding: 0.375rem 0.5rem; border: 1px solid var(--ui-border-accented); border-radius: 0.375rem; background: var(--ui-bg); font: inherit; font-size: 14px; color: var(--ui-text-highlighted); }
+.elk-tree__new-input[aria-invalid] { border-color: #b91c1c; }
+.elk-tree__new-hint { margin: 0.25rem 0 0; font-size: 12px; color: var(--ui-text-muted); }
+.elk-tree__new-error:empty { display: none; }
+.elk-tree__new-error { margin: 0.25rem 0 0; font-size: 12px; color: #b91c1c; }
+.elk-tree__new-actions { display: flex; gap: 0.375rem; margin-top: 0.5rem; }
+.elk-tree__new-actions button { min-height: 1.75rem; padding: 0.25rem 0.625rem; border-radius: 0.375rem; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.elk-tree__new-submit { border: 0; background: var(--ui-primary); color: var(--ui-bg); }
+.elk-tree__new-cancel { border: 1px solid var(--ui-border); background: var(--ui-bg); color: var(--ui-text); }
+

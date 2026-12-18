@@ -8,6 +8,8 @@ const { context, documentTree, host } = useStudio()
 
 // Elkedai fork: grouped navigation (studio.elkedai.nav) on the start screen, instead of the folder/file lists.
 const hasNav = (host.meta.elkedai?.nav?.length ?? 0) > 0
+// Elkedai fork: page tree (studio.elkedai.pageTree) instead of the file list in the pages folder.
+const showPageTree = computed(() => !!host.meta.elkedai?.pageTree && currentTreeItem.value.type === 'directory' && currentTreeItem.value.fsPath === 'pages')
 
 const folderTree = computed(() => (documentTree.current.value || []).filter(f => f.type === 'directory'))
 const fileTree = computed(() => indexFirst((documentTree.current.value || []).filter(f => f.type === 'file')))
@@ -35,7 +37,8 @@ const showFileForm = computed(() => {
   <div class="h-full flex flex-col">
     <div class="flex items-center justify-between gap-2 px-4 py-1 border-b-[0.5px] border-default bg-muted/70">
       <ItemBreadcrumb />
-      <ItemActionsToolbar />
+      <!-- The folder actions would rename or delete the pages folder itself: not in the page tree. -->
+      <ItemActionsToolbar v-if="!showPageTree" />
     </div>
 
     <div class="flex-1 relative">
@@ -54,6 +57,7 @@ const showFileForm = computed(() => {
           class="flex flex-col p-4"
         >
           <ContentElkedaiNav v-if="hasNav && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm" />
+          <ContentPageTree v-else-if="showPageTree" />
           <template v-else>
             <div v-if="folderTree?.length > 0 || showFolderForm">
               <div class="flex items-center gap-1 mb-3">

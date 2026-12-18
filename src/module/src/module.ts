@@ -167,6 +167,12 @@ export interface ElkedaiOptions {
    * Icons are Iconify names (`i-lucide-file-text`).
    */
   nav?: Array<{ label: string, items: ElkedaiNavItem[] }>
+  /**
+   * Statamic-style page tree in the `pages` folder (content/pages/, nesting sets the URL).
+   * `lockedPages`: slugs that cannot be nested, renamed or deleted (default `['index']`).
+   * `redirectsFile`: data file with `redirects: [{ from, to }]` for the 301s of changed URLs (default `redirects.yml`).
+   */
+  pageTree?: { lockedPages?: string[], redirectsFile?: string }
 }
 
 export interface ElkedaiNavItem {

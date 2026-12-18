@@ -25,4 +25,13 @@ export interface ElkedaiOptions {
   tabs?: boolean
   /** Grouped navigation on the Content start screen, instead of the folder/file lists. */
   nav?: ElkedaiNavGroup[]
+  /** Statamic-style page tree in the `pages` folder (nesting sets the URL). */
+  pageTree?: ElkedaiPageTreeOptions
+}
+
+export interface ElkedaiPageTreeOptions {
+  /** Pages that cannot be nested, renamed or deleted (by slug). Default `['index']`. */
+  lockedPages?: string[]
+  /** Data file with a `redirects: [{ from, to }]` list, for the 301s of changed URLs. Default `redirects.yml`. */
+  redirectsFile?: string
 }
