@@ -1,0 +1,1 @@
+import{a,i as s,n as o,o as r,r as i,t as m}from"./emoji-BS-O5Ss2.js";export{m as EMOJI_REGEXP,o as emojiList,i as emojiNameToUnicodeMap,s as getEmojiName,a as getEmojiUnicode,r as remarkEmojiPlugin};
