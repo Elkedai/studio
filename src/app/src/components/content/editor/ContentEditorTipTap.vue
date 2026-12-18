@@ -16,6 +16,7 @@ import TiptapTableGrips from '../../tiptap/TiptapTableGrips.vue'
 import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
+import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
 
 const props = defineProps({
   draftItem: {
@@ -44,6 +45,7 @@ const nestedDragHandle: NestedOptions = {
   // Default edge detection makes handles unreachable for D&D.
   edgeDetection: 'none',
   rules: [
+    excludeFrontmatterRule,
     {
       // slot is structural and never itself a drag target.
       id: 'excludeSlotNode',

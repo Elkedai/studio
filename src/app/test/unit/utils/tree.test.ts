@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildTree, findParentFromFsPath, findItemFromRoute, findItemFromFsPath, findDescendantsFileItemsFromFsPath, getTreeStatus } from '../../../src/utils/tree'
+import { buildTree, findParentFromFsPath, findItemFromRoute, findItemFromFsPath, findDescendantsFileItemsFromFsPath, getTreeStatus, indexFirst } from '../../../src/utils/tree'
 import { tree } from '../../../test/mocks/tree'
 import type { TreeItem } from '../../../src/types/tree'
 import { dbItemsList, languagePrefixedDbItemsList, nestedDbItemsList } from '../../../test/mocks/database'
@@ -1015,5 +1015,20 @@ describe('findDescendantsFileItemsFromFsPath', () => {
 
     expect(descendants).toHaveLength(1)
     expect(descendants[0].fsPath).toBe('1.getting-started/1.advanced/1.studio.md')
+  })
+})
+
+describe('indexFirst', () => {
+  const file = (name: string, prefix: string | null = null) => ({ name, prefix, type: 'file', fsPath: `pages/${prefix ? `${prefix}.` : ''}${name}.md` }) as TreeItem
+
+  it('moves a folder\'s index page to the top, keeping the rest in order', () => {
+    const items = [file('about', '1'), file('contact', '2'), file('agenda'), file('index')]
+    expect(indexFirst(items).map(item => item.name)).toEqual(['index', 'about', 'contact', 'agenda'])
+  })
+
+  it('leaves a list without index page as it is, without mutating the input', () => {
+    const items = [file('b'), file('a')]
+    expect(indexFirst(items)).toEqual(items)
+    expect(indexFirst([file('about', '1'), file('index', '3')]).map(i => i.name)).toEqual(['index', 'about'])
   })
 })

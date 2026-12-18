@@ -373,3 +373,10 @@ export function findDirectoryItem(item: TreeItem, fsPath: string): TreeItem | un
     }
   }
 }
+
+/** A folder's index page is the folder's own URL: shown first in the file list. Returns a new array. */
+export function indexFirst(items: TreeItem[]): TreeItem[] {
+  const index = items.findIndex(item => item.type === 'file' && item.name === 'index')
+  if (index <= 0) return [...items]
+  return [items[index]!, ...items.slice(0, index), ...items.slice(index + 1)]
+}

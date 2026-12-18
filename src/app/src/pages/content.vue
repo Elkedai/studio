@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useStudio } from '../composables/useStudio'
 import { StudioItemActionId, TreeStatus, StudioFeature } from '../types'
+import { indexFirst } from '../utils/tree'
 
 const { context, documentTree } = useStudio()
 
 const folderTree = computed(() => (documentTree.current.value || []).filter(f => f.type === 'directory'))
-const fileTree = computed(() => (documentTree.current.value || []).filter(f => f.type === 'file'))
+const fileTree = computed(() => indexFirst((documentTree.current.value || []).filter(f => f.type === 'file')))
 
 const currentTreeItem = computed(() => documentTree.currentItem.value)
 const currentDraftItem = computed(() => documentTree.draft.current.value)

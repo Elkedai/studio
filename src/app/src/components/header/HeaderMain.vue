@@ -69,8 +69,8 @@ const current = computed({
     :class="showTabs ? 'justify-between' : 'justify-end'"
   >
     <UTabs
-      :class="{ hidden: !showTabs }"
       v-model="current"
+      :class="{ hidden: !showTabs }"
       :content="false"
       :items="items"
       variant="link"

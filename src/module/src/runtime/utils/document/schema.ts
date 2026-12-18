@@ -53,7 +53,11 @@ export function pickReservedKeysFromDocument(document: DatabaseItem): DatabaseIt
   return pick(document, reservedKeys) as DatabaseItem
 }
 
-export function cleanDataKeys(document: DatabaseItem): DatabaseItem {
+/**
+ * @param options.keepEmptyArrays Keep top-level empty lists. Data files (YAML/JSON) need this: in a file like
+ * `users: []` the empty list is the content, dropping it would write `{}`. Frontmatter drops them (schema defaults).
+ */
+export function cleanDataKeys(document: DatabaseItem, options: { keepEmptyArrays?: boolean } = {}): DatabaseItem {
   const result = omit(document, reservedKeys)
   // Default value of navigation is true, so we can safely remove it.
   // D1 may store booleans as strings, so handle both 'true' and true.
@@ -97,7 +101,7 @@ export function cleanDataKeys(document: DatabaseItem): DatabaseItem {
       Reflect.deleteProperty(result, key)
     }
 
-    if (Array.isArray(result[key]) && (result[key] as unknown[]).length === 0) {
+    if (!options.keepEmptyArrays && Array.isArray(result[key]) && (result[key] as unknown[]).length === 0) {
       Reflect.deleteProperty(result, key)
     }
   }

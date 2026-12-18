@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FormItem } from '../../../types'
-import { formItemInputLabel } from '../../../utils/form'
+import { arrayItemNoun, formItemInputLabel } from '../../../utils/form'
+import { upperFirst } from 'scule'
 import { keepComboboxFocus } from '../../../utils/combobox'
 import type { PropType } from 'vue'
 import { computed, nextTick, ref } from 'vue'
@@ -285,7 +286,7 @@ function moveItem(index: number, offset: number) {
         icon="i-lucide-plus"
         @click="addItem"
       >
-        {{ $t('studio.form.array.addItem', { label: (listLabel || itemsLabel).toLowerCase() }) }}
+        {{ upperFirst($t('studio.form.array.addItem', { label: arrayItemNoun(formItem, listLabel) })) }}
       </UButton>
     </div>
   </div>

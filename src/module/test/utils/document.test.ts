@@ -745,3 +745,15 @@ describe('documentFromYAMLContent / documentFromJSONContent', () => {
     expect(await documentFromYAMLContent('data/empty.yml', '')).toEqual({ id: 'data/empty.yml', extension: 'yml', stem: 'empty', meta: {} })
   })
 })
+
+describe('contentFromDocument data files keep empty lists', () => {
+  it('YAML: an empty list stays a list instead of collapsing to {}', async () => {
+    const doc = await documentFromYAMLContent('users/users.yml', 'users: []\n')
+    expect(await contentFromDocument(doc!)).toBe('users: []\n')
+  })
+
+  it('JSON: an empty list stays a list', async () => {
+    const doc = await documentFromJSONContent('users/users.json', '{ "users": [] }')
+    expect(JSON.parse((await contentFromDocument(doc!))!)).toEqual({ users: [] })
+  })
+})

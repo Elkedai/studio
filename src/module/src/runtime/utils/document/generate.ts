@@ -138,11 +138,11 @@ export async function contentFromDocument(document: DatabaseItem): Promise<strin
 }
 
 export async function contentFromYAMLDocument(document: DatabaseItem): Promise<string | null> {
-  return dump(cleanDataKeys(document), { lineWidth: -1 })
+  return dump(cleanDataKeys(document, { keepEmptyArrays: true }), { lineWidth: -1 })
 }
 
 export async function contentFromJSONDocument(document: DatabaseItem): Promise<string | null> {
-  return JSON.stringify(cleanDataKeys(document), null, 2)
+  return JSON.stringify(cleanDataKeys(document, { keepEmptyArrays: true }), null, 2)
 }
 
 export async function contentFromMarkdownDocument(document: DatabaseItem): Promise<string | null> {

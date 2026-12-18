@@ -13,6 +13,15 @@ export function formItemInputLabel(formItem: FormItem): string {
 }
 
 /**
+ * Noun for an array's "Add …" button, lowercase: the label set on the item schema
+ * (singular, e.g. `z.object({...}).editor({ label: 'Menu-item' })`), else the list's own label, else the item title.
+ */
+export function arrayItemNoun(itemForm: FormItem | undefined, listLabel: string): string {
+  const noun = itemForm?.label?.trim() || listLabel || (itemForm?.title ? formItemInputLabel(itemForm) : '')
+  return noun.toLowerCase()
+}
+
+/**
  * Maps Nuxt Content collection schema `$content.editor` display options onto a form item.
  */
 function editorDisplayFromContent(

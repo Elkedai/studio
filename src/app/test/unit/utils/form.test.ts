@@ -1,7 +1,7 @@
 import type { FormItem, FormTree } from '../../../src/types/form'
 import type { Draft07 } from '@nuxt/content'
-import { expect, test, describe } from 'vitest'
-import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem } from '../../../src/utils/form'
+import { expect, test, it, describe } from 'vitest'
+import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun } from '../../../src/utils/form'
 import { farnabazFormTree, larbishFormTree } from '../../mocks/form'
 import { postsSchema } from '../../mocks/schema'
 
@@ -1091,5 +1091,18 @@ describe('getUpdatedTreeItem', () => {
 
   test('returns null when no changes are found', () => {
     expect(getUpdatedTreeItem(farnabazFormTree, farnabazFormTree)).toBeNull()
+  })
+})
+
+describe('arrayItemNoun', () => {
+  const item = (extra: Partial<FormItem> = {}) => ({ id: '#x/items', title: 'Items', type: 'object', ...extra }) as FormItem
+
+  it('prefers the label set on the item schema (singular, e.g. "Menu-item")', () => {
+    expect(arrayItemNoun(item({ label: 'Menu-item' }), 'Hoofdmenu')).toBe('menu-item')
+  })
+
+  it('falls back to the list label, then to the item title', () => {
+    expect(arrayItemNoun(item(), 'Gebruikers')).toBe('gebruikers')
+    expect(arrayItemNoun(item(), '')).toBe('items')
   })
 })
