@@ -162,6 +162,11 @@ export interface ElkedaiOptions {
    */
   serverGit?: boolean
   /**
+   * New pages and blog posts, and duplicates of pages that have one, get a fixed frontmatter `pageId`
+   * (`p_` + 10 characters), so internal links can point at the id instead of the slug. Frontend only: no server routes.
+   */
+  pageIds?: boolean
+  /**
    * Display names for content folders, by exact path. Example: `{ pages: "Pagina's" }`.
    */
   folderLabels?: Record<string, string>

@@ -297,6 +297,7 @@
         "filenamePlaceholder": "bestandsnaam.js"
       },
       "link": {
+        "fieldLabel": "Link naar pagina of URL",
         "pasteLinkPlaceholder": "Plak een link...",
         "applyLink": "Link toepassen",
         "openInNewWindow": "Openen in nieuw venster",
@@ -407,6 +408,16 @@
       },
       "number": {
         "placeholder": "0"
+      },
+      "link": {
+        "placeholder": "Zoek een pagina of typ een URL...",
+        "missing": "Pagina bestaat niet meer",
+        "missingHint": "Kies hieronder een andere pagina.",
+        "url": "URL",
+        "clear": "Link wissen",
+        "useUrl": "Gebruik deze URL",
+        "noPages": "Geen pagina's gevonden",
+        "results": "Geen resultaten | 1 resultaat | {count} resultaten"
       }
     },
     "ai": {

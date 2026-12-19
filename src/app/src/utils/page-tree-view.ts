@@ -11,6 +11,7 @@ import {
   type MovePlan, type MoveTarget, type PageFile, type PageNode, type Redirect,
 } from './page-tree'
 import type { TreeItem } from '../types'
+import { withPageId } from './page-id'
 
 /** What the page tree needs from Studio (implemented by composables/usePageTreeStudio.ts). */
 export interface PageTreeStudio {
@@ -35,6 +36,8 @@ export interface PageTreeOptions {
   reservedSlugs?: string[]
   /** Data file (content/<file>) with a `redirects: [{ from, to }]` list for the 301s of changed URLs. */
   redirectsFile: string
+  /** New pages carry a fresh frontmatter `pageId` (`elkedai.pageIds`). */
+  pageIds?: boolean
 }
 
 type DropPosition = 'before' | 'after' | 'inside'
@@ -66,8 +69,9 @@ export interface PageTreeView {
 }
 
 /** Starter content of a new page: same shape as the example pages (title + text section). */
-function pageTemplate(title: string): string {
-  return `---\ntitle: ${JSON.stringify(title)}\n---\n\n::text-section\nSchrijf hier de tekst van deze pagina.\n\n#title\n${title.replace(/\n/g, ' ')}\n::\n`
+function pageTemplate(title: string, pageIds = false): string {
+  const content = `---\ntitle: ${JSON.stringify(title)}\n---\n\n::text-section\nSchrijf hier de tekst van deze pagina.\n\n#title\n${title.replace(/\n/g, ' ')}\n::\n`
+  return pageIds ? withPageId(content) : content
 }
 
 function escapeHtml(value: string): string {
@@ -92,7 +96,21 @@ function allRoutes(nodes: PageNode[]): string[] {
   return nodes.flatMap(n => [n.route, ...allRoutes(n.children)])
 }
 
-export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile }: PageTreeOptions): PageTreeView {
+/** Drops redirects to deleted routes (they would end in a 404). Returns an error for the editor, or null. */
+export async function dropRedirectsTo(studio: Pick<PageTreeStudio, 'updateData'>, redirectsFile: string, routes: string[]): Promise<string | null> {
+  try {
+    await studio.updateData(redirectsFile, (data) => {
+      const existing = Array.isArray(data.redirects) ? data.redirects as Redirect[] : []
+      return { ...data, redirects: existing.filter(r => !routes.includes(r.to)) }
+    })
+    return null
+  }
+  catch {
+    return 'Pagina verwijderd, maar de doorverwijzing is niet opgeruimd. Controleer Doorverwijzingen.'
+  }
+}
+
+export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile, pageIds = false }: PageTreeOptions): PageTreeView {
   let tree: PageNode[] = []
   let problems: string[] = []
   let busy = false
@@ -201,7 +219,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     busy = true
     element.setAttribute('aria-busy', 'true')
     try {
-      await studio.createFile(planned.fsPath, pageTemplate(title))
+      await studio.createFile(planned.fsPath, pageTemplate(title, pageIds))
       const start = performance.now()
       while (!pageFiles(studio.root()).includes(planned.fsPath) && performance.now() - start < 3000) {
         await new Promise(resolve => setTimeout(resolve, 100))
@@ -463,17 +481,14 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     showError('')
     try {
       await studio.remove(fsPaths)
-      // Redirects to a removed page would end in a 404: drop them.
-      await studio.updateData(redirectsFile, (data) => {
-        const existing = Array.isArray(data.redirects) ? data.redirects as Redirect[] : []
-        return { ...data, redirects: existing.filter(r => !routes.includes(r.to)) }
-      }).catch(() => {})
+      const redirectError = await dropRedirectsTo(studio, redirectsFile, routes)
       const start = performance.now()
       while (pageFiles(studio.root()).some(f => fsPaths.includes(f)) && performance.now() - start < 3000) {
         await new Promise(resolve => setTimeout(resolve, 100))
       }
       await refresh()
       announce(`${node.title} is verwijderd.`)
+      if (redirectError) showError(redirectError)
     }
     catch (cause) {
       showError(`Verwijderen mislukt: ${cause instanceof Error ? cause.message : String(cause)}`)

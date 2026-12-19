@@ -271,7 +271,7 @@ const buildPropItem = (componentId: string, prop: PropertyMeta, nodeProps: Recor
   const isInsideArrayItem = parent?.id?.includes('#array/items')
 
   // Format key based on type
-  const formattedKey = ['string', 'icon', 'media', 'textarea'].includes(type) || isInsideArrayItem ? key : `:${key}`
+  const formattedKey = ['string', 'icon', 'media', 'textarea', 'link'].includes(type) || isInsideArrayItem ? key : `:${key}`
   const id = parent?.id
     ? `${parent?.id}/${formattedKey}`
     : `${componentId}/${formattedKey}`
@@ -423,6 +423,7 @@ export const convertStringToValue = (string: string, type: FormInputsTypes) => {
     case 'string':
     case 'media':
     case 'textarea':
+    case 'link':
       return string.replace(/^['"]|['"]$/g, '')
     case 'object':
       try {

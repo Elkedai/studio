@@ -6,6 +6,7 @@ import { formItemInputLabel } from '../../../utils/form'
 import InputBoolean from './InputBoolean.vue'
 import InputDate from './InputDate.vue'
 import InputIcon from './InputIcon.vue'
+import InputLink from './InputLink.vue'
 import InputMedia from './InputMedia.vue'
 import InputNumber from './InputNumber.vue'
 import InputText from './InputText.vue'
@@ -19,6 +20,7 @@ const typeComponentMap: Partial<Record<FormInputsTypes, Component>> = {
   date: InputDate,
   datetime: InputDate,
   icon: InputIcon,
+  link: InputLink,
   media: InputMedia,
   number: InputNumber,
   string: InputText,

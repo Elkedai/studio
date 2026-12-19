@@ -298,6 +298,7 @@
         "filenamePlaceholder": "filename.js"
       },
       "link": {
+        "fieldLabel": "Link to page or URL",
         "pasteLinkPlaceholder": "Paste a link...",
         "applyLink": "Apply link",
         "openInNewWindow": "Open in new window",
@@ -410,6 +411,16 @@
       },
       "number": {
         "placeholder": "0"
+      },
+      "link": {
+        "placeholder": "Search a page or type a URL...",
+        "missing": "Page no longer exists",
+        "missingHint": "Choose another page below.",
+        "url": "URL",
+        "clear": "Clear link",
+        "useUrl": "Use this URL",
+        "noPages": "No pages found",
+        "results": "No results | 1 result | {count} results"
       }
     },
     "ai": {

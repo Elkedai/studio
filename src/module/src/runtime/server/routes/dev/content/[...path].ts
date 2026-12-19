@@ -1,9 +1,11 @@
+import { join } from 'node:path'
 import type { H3Event } from 'h3'
 import { createError, eventHandler, getRequestHeader, readRawBody, setResponseHeader } from 'h3'
 import type { StorageMeta } from 'unstorage'
 // @ts-expect-error useStorage is not defined in .nuxt/imports.d.ts
 import { useStorage } from '#imports'
 import { requireStudioAuth } from '../../../utils/auth'
+import { pruneEmptyParents, resolveFsBase } from '../../../utils/prune-empty-dirs'
 
 export default eventHandler(async (event) => {
   // Elkedai fork: with the site's own login, writing local files needs a session too.
@@ -45,6 +47,14 @@ export default eventHandler(async (event) => {
   // DELETE => removeItem
   if (event.method === 'DELETE') {
     await storage.removeItem(key)
+    // The fs driver leaves empty parent directories behind; clean them up.
+    const base = resolveFsBase(useStorage(), 'nuxt_studio_content')
+    if (base) {
+      await pruneEmptyParents(base, join(base, ...key.split(':')))
+    }
+    else {
+      console.warn('[nuxt-studio] No fs base for nuxt_studio_content; empty directories not pruned')
+    }
     return 'OK'
   }
 })

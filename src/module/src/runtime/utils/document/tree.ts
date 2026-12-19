@@ -3,7 +3,21 @@ import type { DatabaseItem } from 'nuxt-studio/app'
 import type { MinimarkNode, MinimarkTree } from 'minimark'
 import { visit as minimarkVisit } from 'minimark'
 
-export function sanitizeDocumentTree(document: DatabaseItem, collection: CollectionInfo) {
+/**
+ * Elkedai fork: editor-hidden keys the fork writes itself and that must survive Studio round-trips.
+ * `pageId` (studio.elkedai.pageIds) is hidden in the form but is the page's fixed identity, not a generated field.
+ */
+export function keptHiddenKeys(elkedai?: { pageIds?: boolean }): string[] {
+  return elkedai?.pageIds ? ['pageId'] : []
+}
+
+/**
+ * @param document Document to sanitize (mutated).
+ * @param collection Collection the document belongs to.
+ * @param options Options.
+ * @param options.keepKeys Editor-hidden keys to keep (see `keptHiddenKeys`).
+ */
+export function sanitizeDocumentTree(document: DatabaseItem, collection: CollectionInfo, options: { keepKeys?: string[] } = {}) {
   if (!document.body && (document.meta?.body as unknown as MinimarkTree)?.type === 'minimark') {
     document.body = (document.meta?.body as unknown as MinimarkTree)
     Reflect.deleteProperty(document.meta, 'body')
@@ -50,7 +64,7 @@ export function sanitizeDocumentTree(document: DatabaseItem, collection: Collect
   if (collection?.schema?.definitions?.[collection.name]?.properties) {
     const properties = collection?.schema?.definitions?.[collection.name]?.properties as Record<string, Draft07DefinitionProperty> | undefined
     const hiddenKeys = Object.keys(properties || {})
-      .filter(key => properties?.[key]?.$content?.editor?.hidden)
+      .filter(key => properties?.[key]?.$content?.editor?.hidden && !options.keepKeys?.includes(key))
 
     for (const key of hiddenKeys) {
       Reflect.deleteProperty(document, key)

@@ -27,6 +27,8 @@ export interface ElkedaiOptions {
   customAuth?: boolean
   /** Git reads and commits go through the server; the browser has no token. See the module option. */
   serverGit?: boolean
+  /** New and duplicated pages/posts get a fixed frontmatter `pageId` (for id-based internal links). See the module option. */
+  pageIds?: boolean
   /** Display names for content folders in the breadcrumb, by exact path. */
   folderLabels?: Record<string, string>
   /** Show the Content/Media tabs (default true). */

@@ -44,6 +44,7 @@ export {
 
 // Tree (AST manipulation)
 export {
+  keptHiddenKeys,
   sanitizeDocumentTree,
   removeLastStylesFromTree,
 } from './tree'

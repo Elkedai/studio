@@ -8,6 +8,7 @@ import { documentStorage as storage } from '../utils/storage'
 import { getFileExtension } from '../utils/file'
 import { useDraftBase } from './useDraftBase'
 import { useAI } from './useAI'
+import { freshPageIdForDuplicate } from '../utils/page-id'
 
 export const useDraftDocuments = createSharedComposable((host: StudioHost, gitProvider: ReturnType<typeof useGitProvider>) => {
   const {
@@ -102,7 +103,9 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
     }
 
     const currentFsPath = currentDraftItem?.fsPath || fsPath
-    const currentContent = await generateContentFromDocument(currentDbItem) || ''
+    const sourceContent = await generateContentFromDocument(currentDbItem) || ''
+    // Elkedai fork: a duplicate never shares its source's pageId.
+    const currentContent = host.meta.elkedai?.pageIds ? freshPageIdForDuplicate(sourceContent) : sourceContent
     const currentName = currentFsPath.split('/').pop()!
     const currentExtension = getFileExtension(currentName)
     const currentNameWithoutExtension = currentName.split('.').slice(0, -1).join('.')

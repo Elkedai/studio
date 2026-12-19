@@ -1,7 +1,7 @@
 import { useStudioHost as useStudioHostBase } from './host'
 import type { StudioUser, DatabaseItem, Repository } from 'nuxt-studio/app'
 import { getCollectionByFilePath, generateIdFromFsPath, generateFsPathFromId, getCollectionById } from './utils/collection'
-import { applyCollectionSchema, sanitizeDocumentTree } from './utils/document'
+import { applyCollectionSchema, keptHiddenKeys, sanitizeDocumentTree } from './utils/document'
 import { createStorage } from 'unstorage'
 import httpDriver from 'unstorage/drivers/http'
 import { useRuntimeConfig } from '#imports'
@@ -12,9 +12,13 @@ import { getCollectionSourceById } from './utils/source'
 export function useStudioHost(user: StudioUser, repository: Repository) {
   const host = useStudioHostBase(user, repository)
 
-  if (!useRuntimeConfig().public.studio.dev) {
+  const studioConfig = useRuntimeConfig().public.studio
+  if (!studioConfig.dev) {
     return host
   }
+
+  // Elkedai fork: editor-hidden keys that must survive sanitizeDocumentTree (e.g. pageId)
+  const sanitizeOptions = { keepKeys: keptHiddenKeys(studioConfig.elkedai) }
 
   // enable dev mode
   host.meta.dev = true
@@ -35,7 +39,7 @@ export function useStudioHost(user: StudioUser, repository: Repository) {
 
     const id = generateIdFromFsPath(fsPath, collectionInfo)
     const document = applyCollectionSchema(id, collectionInfo, upsertedDocument)
-    const sanitizedDocument = sanitizeDocumentTree(document, collectionInfo)
+    const sanitizedDocument = sanitizeDocumentTree(document, collectionInfo, sanitizeOptions)
 
     const content = await host.document.generate.contentFromDocument(sanitizedDocument)
 

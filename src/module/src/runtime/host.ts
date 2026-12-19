@@ -3,7 +3,7 @@ import { ensure } from './utils/ensure'
 import type { CollectionInfo, CollectionItemBase, CollectionSource, DatabaseAdapter } from '@nuxt/content'
 import type { ContentDatabaseAdapter } from '../types/content'
 import { getCollectionByFilePath, generateIdFromFsPath, generateRecordDeletion, generateRecordInsert, generateFsPathFromId, getCollectionById } from './utils/collection'
-import { applyCollectionSchema, isDocumentMatchingContent, documentFromContent, contentFromDocument, areDocumentsEqual, pickReservedKeysFromDocument, cleanDataKeys, sanitizeDocumentTree, markdownRootFromComarkTree, isComarkTree, ensureComarkBody } from './utils/document'
+import { applyCollectionSchema, isDocumentMatchingContent, documentFromContent, contentFromDocument, areDocumentsEqual, pickReservedKeysFromDocument, cleanDataKeys, keptHiddenKeys, sanitizeDocumentTree, markdownRootFromComarkTree, isComarkTree, ensureComarkBody } from './utils/document'
 import { getHostStyles, getSidebarWidth, adjustFixedElements } from './utils/sidebar'
 import { highlightSection, clearSectionHighlight } from './utils/section-highlight'
 import { previewDocument } from './utils/preview-document'
@@ -73,6 +73,8 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
   }
 
   const studioConfig = useRuntimeConfig().public.studio
+  // Elkedai fork: editor-hidden keys that must survive sanitizeDocumentTree (e.g. pageId)
+  const sanitizeOptions = { keepKeys: keptHiddenKeys(studioConfig.elkedai) }
   let shellOffsets: { left: number, top: number } | null = null
   let lastHighlight: [string, number, number, string] | null = null
   const aiConfig = studioConfig.ai
@@ -247,7 +249,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
             return undefined
           }
 
-          return ensureComarkBody(sanitizeDocumentTree({ ...item, fsPath }, collectionInfo))
+          return ensureComarkBody(sanitizeDocumentTree({ ...item, fsPath }, collectionInfo, sanitizeOptions))
         },
         list: async (): Promise<DatabaseItem[]> => {
           const collections = Object.values(useContentCollections()).filter(collection => collection.name !== 'info')
@@ -258,7 +260,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
               const source = getCollectionSourceById(document.id, collection.source)
               const fsPath = generateFsPathFromId(document.id, source!)
 
-              return ensureComarkBody(sanitizeDocumentTree({ ...document, fsPath }, collection))
+              return ensureComarkBody(sanitizeDocumentTree({ ...document, fsPath }, collection, sanitizeOptions))
             })
           }))
 
@@ -282,7 +284,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
 
           await host.document.db.upsert(fsPath, normalizedDocument)
 
-          return ensureComarkBody(sanitizeDocumentTree({ ...normalizedDocument, fsPath }, collectionInfo))
+          return ensureComarkBody(sanitizeDocumentTree({ ...normalizedDocument, fsPath }, collectionInfo, sanitizeOptions))
         },
         upsert: async (fsPath: string, document: CollectionItemBase) => {
           const collectionInfo = getCollectionByFilePath(fsPath, useContentCollections())

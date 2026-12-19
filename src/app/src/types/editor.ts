@@ -2,7 +2,9 @@ import type { EditorOptions } from '@nuxt/content'
 import type { ComponentData } from 'nuxt-component-meta'
 import type { JSType } from 'untyped'
 
-export interface StudioPropMeta<Value = unknown> extends EditorOptions {
+export interface StudioPropMeta<Value = unknown> extends Omit<EditorOptions, 'input'> {
+  /** Elkedai fork: `link` is the page picker (`studio.elkedai.pageIds`). */
+  input?: EditorOptions['input'] | 'link'
   fields?: StudioFieldsMeta<Value>
 }
 
@@ -36,7 +38,7 @@ export interface ComponentMeta {
   }
 }
 
-export type FormInputsTypes = JSType | 'icon' | 'media' | 'file' | 'date' | 'datetime' | 'textarea'
+export type FormInputsTypes = JSType | 'icon' | 'media' | 'file' | 'date' | 'datetime' | 'textarea' | 'link'
 
 export type FormTree = Record<string, FormItem>
 export type FormItem = {

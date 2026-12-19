@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { applyCollectionSchema, areDocumentsEqual, contentFromDocument, documentFromJSONContent, documentFromYAMLContent, ensureComarkBody, isDocumentMatchingContent, sanitizeDocumentTree } from '../../src/runtime/utils/document'
+import { applyCollectionSchema, areDocumentsEqual, contentFromDocument, documentFromJSONContent, documentFromYAMLContent, ensureComarkBody, isDocumentMatchingContent, keptHiddenKeys, sanitizeDocumentTree } from '../../src/runtime/utils/document'
 import { ContentFileExtension } from '../../src/types/content'
 import type { DatabaseItem } from 'nuxt-studio/app'
 import type { CollectionInfo } from '@nuxt/content'
+import { getOrderedSchemaKeys } from '../../src/runtime/utils/collection'
 
 describe('areDocumentsEqual', () => {
   it('should return true for two identical markdown documents with diffrent hash', async () => {
@@ -654,6 +655,57 @@ describe('sanitizeDocumentTree', () => {
     expect(result.misc).toBe('also stays')
   })
 
+  describe('elkedai pageIds: hidden pageId survives', () => {
+    // Site schema: pageId is editor-hidden (no form field) but must stay in the file
+    const collection = {
+      name: 'pages',
+      type: 'page',
+      schema: {
+        definitions: {
+          pages: {
+            properties: {
+              pageId: { type: 'string', $content: { editor: { hidden: true } } },
+              secret: { type: 'string', $content: { editor: { hidden: true } } },
+              title: { type: 'string' },
+            },
+          },
+        },
+      },
+    } as unknown as CollectionInfo
+    const storedDocument = () => ({
+      id: 'pages:pages/index.md',
+      extension: ContentFileExtension.Markdown,
+      stem: 'pages/index',
+      meta: {},
+      title: 'Home',
+      pageId: 'p_abcdefghij',
+      secret: 'generated',
+      body: { type: 'minimark', value: [['p', {}, 'Hello']] },
+    } as unknown as DatabaseItem)
+
+    it('keeps pageId (and still strips other hidden keys) when pageIds is on', () => {
+      const result = sanitizeDocumentTree(storedDocument(), collection, { keepKeys: ['pageId'] })
+      expect(result.pageId).toBe('p_abcdefghij')
+      expect('secret' in result).toBe(false)
+    })
+
+    it('writes pageId back to the frontmatter on a round-trip', async () => {
+      const document = ensureComarkBody(sanitizeDocumentTree(storedDocument(), collection, { keepKeys: keptHiddenKeys({ pageIds: true }) }))
+      expect(await contentFromDocument(document)).toMatch(/^---\n(?:.*\n)*pageId: p_abcdefghij\n/)
+    })
+
+    it('keeps only pageId, and only when pageIds is on', () => {
+      expect(keptHiddenKeys({ pageIds: true })).toEqual(['pageId'])
+    })
+
+    it('strips pageId like any hidden key when pageIds is off', () => {
+      expect(keptHiddenKeys({})).toEqual([])
+      expect(keptHiddenKeys(undefined)).toEqual([])
+      const result = sanitizeDocumentTree(storedDocument(), collection, { keepKeys: keptHiddenKeys({}) })
+      expect('pageId' in result).toBe(false)
+    })
+  })
+
   describe('code fences', () => {
     const collection = { name: 'docs', schema: { definitions: { docs: { properties: {} } } } } as unknown as CollectionInfo
     // Shapes @nuxt/content stores: @nuxtjs/mdc parse + minimark compress
@@ -755,5 +807,71 @@ describe('contentFromDocument data files keep empty lists', () => {
   it('JSON: an empty list stays a list', async () => {
     const doc = await documentFromJSONContent('users/users.json', '{ "users": [] }')
     expect(JSON.parse((await contentFromDocument(doc!))!)).toEqual({ users: [] })
+  })
+})
+
+describe('elkedai pageIds: frontmatter key order Studio writes', () => {
+  // Site schemas (content.config.ts) as @nuxt/content extends them for `type: 'page'` collections.
+  const pageProps = {
+    id: { type: 'string' },
+    title: { type: 'string' },
+    body: { type: 'object' },
+    description: { type: 'string' },
+    extension: { type: 'string' },
+    meta: { type: 'object' },
+    navigation: { type: 'boolean', default: true },
+    path: { type: 'string' },
+    seo: { type: 'object', default: {} },
+    stem: { type: 'string' },
+    pageId: { type: 'string', $content: { editor: { hidden: true } } },
+  }
+  const postProps = {
+    ...pageProps,
+    date: { type: 'string', format: 'date' },
+    image: { type: 'string' },
+    imageFocus: { type: 'string' },
+    imageAlt: { type: 'string' },
+  }
+  const collectionOf = (name: string, properties: Record<string, unknown>) => ({
+    name,
+    type: 'page',
+    schema: { definitions: { [name]: { properties } } },
+  }) as unknown as CollectionInfo
+
+  // A row as SQLite returns it: columns in table order (id, title, then sorted), absent values null.
+  function row(collection: CollectionInfo, values: Record<string, unknown>): DatabaseItem {
+    const out: Record<string, unknown> = {}
+    for (const key of getOrderedSchemaKeys(collection.schema)) out[key] = key in values ? values[key] : null
+    return out as unknown as DatabaseItem
+  }
+
+  // db.get → editor → host.dev upsert: applyCollectionSchema + sanitizeDocumentTree + contentFromDocument.
+  async function roundTrip(collection: CollectionInfo, document: DatabaseItem) {
+    const keepKeys = keptHiddenKeys({ pageIds: true })
+    const loaded = ensureComarkBody(sanitizeDocumentTree({ ...document }, collection, { keepKeys }))
+    const stored = sanitizeDocumentTree(applyCollectionSchema(document.id, collection, loaded), collection, { keepKeys })
+    const content = (await contentFromDocument(stored))!
+    const fm = content.match(/^---\n([\s\S]*?)\n---/)![1]!
+    return fm.split('\n').filter(l => /^[a-z]/i.test(l)).map(l => l.split(':')[0])
+  }
+
+  const common = { extension: 'md', meta: {}, navigation: true, body: { type: 'minimark', value: [['p', {}, 'Hi']] } }
+
+  it('pages: title, description, then the rest alphabetically (pageId before seo)', async () => {
+    const pages = collectionOf('pages', pageProps)
+    const document = row(pages, {
+      ...common, id: 'pages/index.md', stem: 'index', path: '/',
+      title: 'Home', description: 'D', pageId: 'p_abcdefghij', seo: { noindex: true },
+    })
+    expect(await roundTrip(pages, document)).toEqual(['title', 'description', 'pageId', 'seo'])
+  })
+
+  it('posts: title first, then alphabetically (pageId after imageFocus)', async () => {
+    const posts = collectionOf('posts', postProps)
+    const document = row(posts, {
+      ...common, id: 'posts/blog/x.md', stem: 'blog/x', path: '/blog/x',
+      title: 'X', description: 'D', date: '2026-11-28', image: '/i.jpg', imageAlt: 'A', imageFocus: '50% 50%', pageId: 'p_abcdefghij',
+    })
+    expect(await roundTrip(posts, document)).toEqual(['title', 'date', 'description', 'image', 'imageAlt', 'imageFocus', 'pageId'])
   })
 })

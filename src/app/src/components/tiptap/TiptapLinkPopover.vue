@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
+import InputLink from '../form/input/InputLink.vue'
+import { usePageLinks } from '../../composables/usePageLinks'
+import { linkInsertText, linkOpenTarget } from '../../utils/page-links'
 
 const props = defineProps<{
   editor: Editor
@@ -9,6 +12,11 @@ const props = defineProps<{
 
 const open = ref(false)
 const url = ref('')
+// Elkedai fork: internal links are `/_p/<pageId>`; InputLink shows title + path, never the raw ref.
+const { pages } = usePageLinks()
+const pending = ref('')
+const inputLink = ref<InstanceType<typeof InputLink> | null>(null)
+const openTarget = computed(() => linkOpenTarget(url.value, pages.value))
 
 const active = computed(() => props.editor.isActive('link'))
 const disabled = computed(() => {
@@ -52,6 +60,7 @@ watch(active, (isActive) => {
 })
 
 function setLink() {
+  inputLink.value?.commitPending()
   if (!url.value) return
 
   const { selection } = props.editor.state
@@ -61,7 +70,7 @@ function setLink() {
   chain = chain.extendMarkRange('link').setLink({ href: url.value })
 
   if (isEmpty) {
-    chain = chain.insertContent({ type: 'text', text: url.value })
+    chain = chain.insertContent({ type: 'text', text: linkInsertText(url.value, pages.value) })
   }
 
   chain.run()
@@ -82,12 +91,14 @@ function removeLink() {
 }
 
 function openLink() {
-  if (!url.value) return
-  window.open(url.value, '_blank', 'noopener,noreferrer')
+  if (!openTarget.value) return
+  window.open(openTarget.value, '_blank', 'noopener,noreferrer')
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Enter') {
+  // InputLink consumes Enter itself while picking a page or confirming a typed URL.
+  // Only from the combobox input: Enter on a button must still click it.
+  if (event.key === 'Enter' && !event.defaultPrevented && event.target instanceof HTMLInputElement) {
     event.preventDefault()
     setLink()
   }
@@ -113,21 +124,26 @@ function handleKeyDown(event: KeyboardEvent) {
     />
 
     <template #content>
-      <UInput
-        v-model="url"
-        autofocus
-        name="url"
-        type="url"
-        variant="none"
-        :placeholder="$t('studio.tiptap.link.pasteLinkPlaceholder')"
+      <div
+        class="flex items-start gap-1 p-1 w-80"
         @keydown="handleKeyDown"
       >
-        <div class="flex items-center mr-0.5">
+        <InputLink
+          ref="inputLink"
+          v-model="url"
+          autofocus
+          :aria-label="$t('studio.tiptap.link.fieldLabel')"
+          class="min-w-0 flex-1"
+          @update:pending="pending = $event"
+          @submit="setLink"
+        />
+        <div class="flex items-center">
           <UButton
             icon="i-lucide-corner-down-left"
             variant="ghost"
             size="xs"
-            :disabled="!url && !active"
+            :disabled="!url && !pending"
+            :aria-label="$t('studio.tiptap.link.applyLink')"
             :title="$t('studio.tiptap.link.applyLink')"
             @click="setLink"
           />
@@ -142,7 +158,8 @@ function handleKeyDown(event: KeyboardEvent) {
             color="neutral"
             variant="ghost"
             size="xs"
-            :disabled="!url && !active"
+            :disabled="!openTarget"
+            :aria-label="$t('studio.tiptap.link.openInNewWindow')"
             :title="$t('studio.tiptap.link.openInNewWindow')"
             @click="openLink"
           />
@@ -153,11 +170,12 @@ function handleKeyDown(event: KeyboardEvent) {
             variant="ghost"
             size="xs"
             :disabled="!url && !active"
+            :aria-label="$t('studio.tiptap.link.removeLink')"
             :title="$t('studio.tiptap.link.removeLink')"
             @click="removeLink"
           />
         </div>
-      </UInput>
+      </div>
     </template>
   </UPopover>
 </template>

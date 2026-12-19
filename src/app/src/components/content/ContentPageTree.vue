@@ -10,6 +10,7 @@ const view = createPageTree(usePageTreeStudio(), {
   lockedPages: options?.lockedPages ?? ['index'],
   reservedSlugs: options?.reservedSlugs ?? [],
   redirectsFile: options?.redirectsFile ?? 'redirects.yml',
+  pageIds: Boolean(host.meta.elkedai?.pageIds),
 })
 const container = ref<HTMLElement>()
 

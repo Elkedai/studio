@@ -1681,6 +1681,14 @@ describe('props', () => {
       expect(tree.bio).toMatchObject({ key: 'bio', type: 'textarea' })
     })
 
+    test('link input keeps a plain key and the stored page ref', () => {
+      const meta = createStudioComponentMeta([stringProp('to')], { props: { to: { input: 'link' } } })
+
+      const tree = buildFormTreeFromProps(createNode({ to: '/_p/p_contact000#formulier' }), meta)
+
+      expect(tree.to).toMatchObject({ key: 'to', type: 'link', value: '/_p/p_contact000#formulier' })
+    })
+
     test('icon input picks up iconLibraries as options', () => {
       const meta = createStudioComponentMeta(
         [stringProp('symbol')],
@@ -1787,6 +1795,7 @@ describe('props', () => {
     test('convertStringToValue handles the studio input types', () => {
       expect(convertStringToValue('/img/a.png', 'media')).toEqual('/img/a.png')
       expect(convertStringToValue('"quoted"', 'textarea')).toEqual('quoted')
+      expect(convertStringToValue('"/_p/p_contact000"', 'link')).toEqual('/_p/p_contact000')
     })
   })
 })

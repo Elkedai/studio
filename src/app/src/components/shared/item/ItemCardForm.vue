@@ -14,10 +14,11 @@ import { joinURL, withLeadingSlash, withoutLeadingSlash } from 'ufo'
 import { useStudio } from '../../../composables/useStudio'
 import { parseName, getFileExtension, CONTENT_EXTENSIONS, MEDIA_EXTENSIONS } from '../../../utils/file'
 import { slugifyString } from '../../../utils/string'
+import { withPageId, wantsPageId } from '../../../utils/page-id'
 import { upperFirst } from 'scule'
 import { useI18n } from 'vue-i18n'
 
-const { context } = useStudio()
+const { context, host } = useStudio()
 const { t } = useI18n()
 
 const isLoading = ref(false)
@@ -141,7 +142,7 @@ const routePath = computed(() => {
   return withLeadingSlash(joinURL(props.parentItem.routePath!, parseName(routePath).name))
 })
 
-function getInitialContent(extension: string, title: string): string {
+function getInitialContent(extension: string, title: string, fsPath: string): string {
   // TODO: improve initial content based on collection schema
   switch (extension) {
     case ContentFileExtension.JSON:
@@ -151,7 +152,13 @@ function getInitialContent(extension: string, title: string): string {
       return ''
     case ContentFileExtension.Markdown:
     default:
-      return t('studio.content.initialMarkdownContent', { title })
+    {
+      const content = t('studio.content.initialMarkdownContent', { title })
+      // Elkedai fork: pages and blog posts get a fixed id.
+      return host.meta.elkedai?.pageIds && extension === ContentFileExtension.Markdown && wantsPageId(fsPath)
+        ? withPageId(content)
+        : content
+    }
   }
 }
 
@@ -226,7 +233,7 @@ async function onSubmit() {
     case StudioItemActionId.CreateDocument:
       params = {
         fsPath: newFsPath,
-        content: getInitialContent(state.extension!, upperFirst(state.name)),
+        content: getInitialContent(state.extension!, upperFirst(state.name), newFsPath),
       }
       break
     case StudioItemActionId.RenameItem:

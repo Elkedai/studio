@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import type { H3Event } from 'h3'
 import { createError, eventHandler, getRequestHeader, readRawBody, setResponseHeader } from 'h3'
 import type { Storage, StorageMeta } from 'unstorage'
@@ -6,6 +7,7 @@ import { useStorage } from '#imports'
 import { VIRTUAL_MEDIA_COLLECTION_NAME } from '../../../../utils/constants'
 import { mediaItemFieldsFromKey } from '../../../../utils/media'
 import { requireStudioAuth } from '../../../utils/auth'
+import { pruneEmptyParents, resolveFsBase } from '../../../utils/prune-empty-dirs'
 
 
 export default eventHandler(async (event) => {
@@ -64,6 +66,14 @@ export default eventHandler(async (event) => {
   // DELETE => removeItem
   if (event.method === 'DELETE') {
     await storage.removeItem(key)
+    // The fs driver leaves empty parent directories behind; clean them up.
+    const base = resolveFsBase(useStorage(), 'nuxt_studio_public_assets')
+    if (base) {
+      await pruneEmptyParents(base, join(base, ...key.split(':')))
+    }
+    else {
+      console.warn('[nuxt-studio] No fs base for nuxt_studio_public_assets; empty directories not pruned')
+    }
     return 'OK'
   }
 })
