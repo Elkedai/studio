@@ -23,19 +23,22 @@ export const useStudio = createSharedComposable(() => {
     enableDevMode()
   }
 
+  // Elkedai fork: with `serverGit` the browser has no repository token at all.
+  const serverGit = Boolean(host.meta.elkedai?.serverGit)
+
   const gitOptions: GitOptions = {
     provider: host.repository.provider,
     owner: host.repository.owner,
     repo: host.repository.repo,
     branch: host.repository.branch,
     rootDir: host.repository.rootDir,
-    token: host.user.get().accessToken,
+    token: serverGit ? undefined : host.user.get().accessToken,
     authorName: host.user.get().name,
     authorEmail: host.user.get().email,
     instanceUrl: host.repository.instanceUrl,
   }
 
-  const gitProvider = useGitProvider(gitOptions, devMode.value)
+  const gitProvider = useGitProvider(gitOptions, devMode.value, serverGit)
   const ui = useUI(host)
   const ai = useAI(host)
   const draftDocuments = useDraftDocuments(host, gitProvider)

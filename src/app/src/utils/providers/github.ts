@@ -16,7 +16,7 @@ const NUXT_STUDIO_COAUTHOR = 'Co-authored-by: Studio <noreply@nuxt.studio>'
 const logger = consola.withTag('Studio')
 
 export function createGitHubProvider(options: GitOptions): GitProviderAPI {
-  const { owner, repo, token, branch, rootDir, authorName, authorEmail } = options
+  const { owner, repo, token = '', branch, rootDir, authorName, authorEmail } = options
   const gitFiles: Record<string, GitFile> = {}
 
   const instanceUrl = withoutTrailingSlash(options.instanceUrl || 'https://github.com')

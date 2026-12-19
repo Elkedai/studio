@@ -1,6 +1,6 @@
 import { createSharedComposable } from './createSharedComposable'
 import type { GitOptions, GitProviderAPI, GitProviderType } from '../types'
-import { createGitHubProvider, createGitLabProvider, createNullProvider } from '../utils/providers'
+import { createGitHubProvider, createGitLabProvider, createNullProvider, createServerProvider } from '../utils/providers'
 
 function getProviderIcon(provider: GitProviderType | null): string {
   switch (provider) {
@@ -24,7 +24,11 @@ function getProviderName(provider: GitProviderType | null): string {
   }
 }
 
-function createProvider(provider: GitProviderType | null, options: GitOptions): GitProviderAPI {
+function createProvider(provider: GitProviderType | null, options: GitOptions, serverGit: boolean): GitProviderAPI {
+  // Elkedai fork: with `elkedai.serverGit` GitHub reads and commits go through the server.
+  if (provider === 'github' && serverGit) {
+    return createServerProvider(options)
+  }
   switch (provider) {
     case 'gitlab':
       return createGitLabProvider(options)
@@ -35,12 +39,12 @@ function createProvider(provider: GitProviderType | null, options: GitOptions): 
   }
 }
 
-export const useGitProvider = createSharedComposable((options: GitOptions, devMode: boolean = false) => {
+export const useGitProvider = createSharedComposable((options: GitOptions, devMode: boolean = false, serverGit: boolean = false) => {
   const provider = devMode ? null : options.provider
 
   return {
     name: getProviderName(provider),
     icon: getProviderIcon(provider),
-    api: createProvider(provider, options),
+    api: createProvider(provider, options, serverGit),
   }
 })

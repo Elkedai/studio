@@ -58,10 +58,13 @@ export async function setStudioUserSession(event: H3Event, userSession: StudioUs
     })
   }
 
+  // Elkedai fork: with `serverGit` the token stays on the server; the browser never gets it in the session.
+  const serverGit = Boolean((config.public.studio as { elkedai?: { serverGit?: boolean } }).elkedai?.serverGit)
+
   await setInternalStudioUserSession(event, {
     ...userSession,
     provider,
-    accessToken,
+    accessToken: serverGit ? '' : accessToken,
   })
 }
 

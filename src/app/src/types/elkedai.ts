@@ -25,6 +25,8 @@ export interface ElkedaiNavGroup {
 export interface ElkedaiOptions {
   /** The site logs users in itself; see the module option. */
   customAuth?: boolean
+  /** Git reads and commits go through the server; the browser has no token. See the module option. */
+  serverGit?: boolean
   /** Display names for content folders in the breadcrumb, by exact path. */
   folderLabels?: Record<string, string>
   /** Show the Content/Media tabs (default true). */

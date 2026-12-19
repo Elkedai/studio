@@ -27,7 +27,8 @@ export interface GitBaseOptions {
 export interface GitOptions extends GitBaseOptions {
   provider: GitProviderType | null
   rootDir: string
-  token: string
+  /** Not set with `elkedai.serverGit`: the token stays on the server. */
+  token?: string
   instanceUrl?: string
 }
 

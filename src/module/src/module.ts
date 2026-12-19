@@ -157,6 +157,11 @@ export interface ElkedaiOptions {
    */
   customAuth?: boolean
   /**
+   * Studio reads and commits git files through `/__nuxt_studio/git/*` with the server's token: the token never
+   * reaches the browser and only `content/**` and `public/**` can change. GitHub only.
+   */
+  serverGit?: boolean
+  /**
    * Display names for content folders, by exact path. Example: `{ pages: "Pagina's" }`.
    */
   folderLabels?: Record<string, string>
@@ -818,6 +823,23 @@ export default defineNuxtModule<ModuleOptions>({
       addServerHandler({
         route: options.route as string,
         handler: runtime('./server/routes/admin'),
+      })
+    }
+
+    // Elkedai fork: server-side git (`elkedai.serverGit`), the token stays on the server.
+    if (options.elkedai?.serverGit) {
+      if (options.repository?.provider && options.repository.provider !== 'github') {
+        throw new Error('[nuxt-studio] `elkedai.serverGit` only supports the GitHub provider.')
+      }
+      addServerHandler({
+        method: 'get',
+        route: '/__nuxt_studio/git/file',
+        handler: runtime('./server/routes/git/file.get'),
+      })
+      addServerHandler({
+        method: 'post',
+        route: '/__nuxt_studio/git/commit',
+        handler: runtime('./server/routes/git/commit.post'),
       })
     }
 
