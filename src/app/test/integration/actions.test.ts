@@ -69,6 +69,40 @@ describe('Document - Action Chains Integration Tests', () => {
     expect(consoleInfoSpy).toHaveBeenCalledWith('studio:draft:document:updated have been called by', 'useDraftBase.create')
   })
 
+  it('Rename writes the new file before deleting the old one', async () => {
+    await mockHost.document.db.create(documentFsPath, 'Test content')
+    await context.activeTree.value.draft.load()
+    const createSpy = vi.mocked(mockHost.document.db.create)
+    const deleteSpy = vi.mocked(mockHost.document.db.delete)
+    createSpy.mockClear()
+    deleteSpy.mockClear()
+
+    const newFsPath = generateUniqueDocumentFsPath('document-renamed')
+    await context.itemActionHandler[StudioItemActionId.RenameItem]({
+      newFsPath,
+      item: { type: 'file', fsPath: documentFsPath } as TreeItem,
+    })
+
+    const createOrder = createSpy.mock.invocationCallOrder[createSpy.mock.calls.findIndex(call => call[0] === newFsPath)]!
+    const deleteOrder = deleteSpy.mock.invocationCallOrder[deleteSpy.mock.calls.findIndex(call => call[0] === documentFsPath)]!
+    expect(createOrder).toBeLessThan(deleteOrder)
+  })
+
+  it('Rename keeps the old file when writing the new one fails', async () => {
+    await mockHost.document.db.create(documentFsPath, 'Test content')
+    await context.activeTree.value.draft.load()
+    vi.mocked(mockHost.document.db.create).mockRejectedValueOnce(new Error('PUT failed'))
+    vi.mocked(mockHost.document.db.delete).mockClear()
+
+    const newFsPath = generateUniqueDocumentFsPath('document-renamed')
+    await expect(context.itemActionHandler[StudioItemActionId.RenameItem]({
+      newFsPath,
+      item: { type: 'file', fsPath: documentFsPath } as TreeItem,
+    })).rejects.toThrow('PUT failed')
+
+    expect(mockHost.document.db.delete).not.toHaveBeenCalledWith(documentFsPath)
+  })
+
   it('Create > Rename', async () => {
     const consoleInfoSpy = vi.spyOn(console, 'info')
     /* STEP 1: CREATE */

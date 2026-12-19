@@ -81,9 +81,11 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
 
       const content = await generateContentFromDocument(modifiedDbItem)
 
-      await remove([fsPath], { rerender: false })
-
+      // Elkedai fork: write the new file before removing the old one, so a failed
+      // write leaves the page where it was instead of losing it.
       const newDbItem = await hostDb.create(newFsPath, content!)
+
+      await remove([fsPath], { rerender: false })
 
       await create(newFsPath, newDbItem, originalDbItem, { rerender: false })
     }

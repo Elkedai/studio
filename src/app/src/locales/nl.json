@@ -38,7 +38,8 @@
       "error": {
         "dismiss": "Sluiten",
         "title": "Er is een fout opgetreden",
-        "unknown": "Er is een onbekende fout opgetreden"
+        "unknown": "Er is een onbekende fout opgetreden",
+        "saveFailed": "Opslaan mislukt: {message}"
       }
     },
     "publish": {

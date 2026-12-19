@@ -6,7 +6,7 @@ import { createStorage } from 'unstorage'
 import httpDriver from 'unstorage/drivers/http'
 import { useRuntimeConfig } from '#imports'
 import { collections } from '#content/preview'
-import { debounce } from 'perfect-debounce'
+import { createPathDebouncedWriter } from './utils/dev-writer'
 import { getCollectionSourceById } from './utils/source'
 
 export function useStudioHost(user: StudioUser, repository: Repository) {
@@ -31,7 +31,9 @@ export function useStudioHost(user: StudioUser, repository: Repository) {
     // no operation let hmr do the job
   }
 
-  host.document.db.upsert = debounce(async (fsPath: string, upsertedDocument: DatabaseItem) => {
+  // Elkedai fork: one debounce per file (a shared one dropped earlier saves of other
+  // files), no client timeout and no swallowed errors: a failed save rejects.
+  const writer = createPathDebouncedWriter(async (fsPath: string, upsertedDocument: DatabaseItem) => {
     const collectionInfo = getCollectionByFilePath(fsPath, collections)
     if (!collectionInfo) {
       throw new Error(`Collection not found for fsPath: ${fsPath}`)
@@ -47,11 +49,14 @@ export function useStudioHost(user: StudioUser, repository: Repository) {
       method: 'PUT',
       body: content,
       headers: { 'content-type': 'text/plain' },
-      timeout: 100,
-    }).catch(() => { /* do nothing, expected error if request timeout, API errors can be detected in server logs */ })
+    })
   }, 100)
 
+  host.document.db.upsert = (fsPath: string, upsertedDocument: DatabaseItem) => writer.write(fsPath, upsertedDocument)
+
   host.document.db.delete = async (fsPath: string) => {
+    // A pending save must not recreate the file after it is deleted.
+    await writer.discard(fsPath)
     await devStorage.removeItem(fsPath)
   }
 

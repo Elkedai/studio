@@ -15,6 +15,7 @@ const { error, clearError } = useError()
   >
     <div
       v-if="error?.title"
+      role="alert"
       class="sticky bottom-0 z-50 border-t border-default bg-linear-to-r from-error/10 via-error/15 to-error/10 backdrop-blur-sm px-4 py-3"
     >
       <div class="flex items-center justify-between gap-4">

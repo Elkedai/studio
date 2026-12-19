@@ -3,6 +3,8 @@ import { computed, ref, watch, type PropType } from 'vue'
 import { DraftStatus, type DatabasePageItem, type DraftItem, type DatabaseItem } from '../../../types'
 import { useStudio } from '../../../composables/useStudio'
 import { useStudioState } from '../../../composables/useStudioState'
+import { useError } from '../../../composables/useError'
+import { useI18n } from 'vue-i18n'
 import { fromBase64ToUTF8 } from '../../../utils/string'
 import { areContentEqual } from '../../../utils/content'
 import { ContentFileExtension } from '../../../types'
@@ -21,6 +23,8 @@ const props = defineProps({
 
 const { context, host } = useStudio()
 const { preferences } = useStudioState()
+const { showError } = useError()
+const { t } = useI18n()
 
 const isAutomaticFormattingDetected = ref(false)
 const showAutomaticFormattingDiff = ref(false)
@@ -48,7 +52,10 @@ const document = computed<DatabasePageItem>({
       return
     }
 
-    context.activeTree.value.draft.update(props.draftItem.fsPath, value)
+    // Elkedai fork: a failed save (e.g. the dev file write) must reach the editor, not vanish.
+    Promise.resolve(context.activeTree.value.draft.update(props.draftItem.fsPath, value)).catch((cause: unknown) => {
+      showError(t('studio.notifications.error.title'), t('studio.notifications.error.saveFailed', { message: cause instanceof Error ? cause.message : String(cause) }))
+    })
   },
 })
 
