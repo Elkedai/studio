@@ -5,9 +5,12 @@ import type { Storage, StorageMeta } from 'unstorage'
 import { useStorage } from '#imports'
 import { VIRTUAL_MEDIA_COLLECTION_NAME } from '../../../../utils/constants'
 import { mediaItemFieldsFromKey } from '../../../../utils/media'
+import { requireStudioAuth } from '../../../utils/auth'
 
 
 export default eventHandler(async (event) => {
+  // Elkedai fork: with the site's own login, writing local files needs a session too.
+  await requireStudioAuth(event)
   const path = event.path.replace('/__nuxt_studio/dev/public/', '')
   const key = path.replace(/\//g, ':').replace(new RegExp(`^${VIRTUAL_MEDIA_COLLECTION_NAME}:`), '')
   const storage = useStorage('nuxt_studio_public_assets') as Storage

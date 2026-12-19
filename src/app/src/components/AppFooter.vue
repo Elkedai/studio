@@ -4,9 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useStudio } from '../composables/useStudio'
 import { useStudioState } from '../composables/useStudioState'
 import { useUserMenu } from '../composables/useUserMenu'
+import { showsLocalFilesystemLabel } from '../utils/login-mode'
 
 const { host } = useStudio()
 const { devMode, preferences, updatePreference } = useStudioState()
+// Elkedai fork: with the site's own login the account menu shows locally too.
+const localLabel = computed(() => showsLocalFilesystemLabel({ devMode: devMode.value, customAuth: Boolean(host.meta.elkedai?.customAuth) }))
 const { t } = useI18n()
 const { user, userMenuItems, closeStudio } = useUserMenu()
 
@@ -28,7 +31,7 @@ const aiCompletionTooltipText = computed(() => {
     class="bg-muted/50 border-default border-t-[0.5px] flex items-center justify-between gap-1.5 px-2 py-2"
   >
     <span
-      v-if="devMode"
+      v-if="localLabel"
       class="ml-2 text-xs text-muted"
     >
       {{ $t('studio.footer.localFilesystem') }}

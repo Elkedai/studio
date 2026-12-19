@@ -1,10 +1,14 @@
 import { getRandomValues } from 'uncrypto'
 import { getCookie, deleteCookie, setCookie, useSession, type H3Event, getRequestProtocol, createError } from 'h3'
 import { FetchError } from 'ofetch'
+import { useRuntimeConfig } from '#imports'
 import { studioSessionConfig } from './session'
+import { studioNeedsLogin } from '../../utils/studio-auth-mode'
 
 export async function requireStudioAuth(event: H3Event): Promise<void> {
-  if (import.meta.dev) {
+  // Elkedai fork: skipped only in upstream dev mode; with the site's own login (`elkedai.customAuth`) always checked.
+  const customAuth = Boolean((useRuntimeConfig(event).public.studio as { elkedai?: { customAuth?: boolean } }).elkedai?.customAuth)
+  if (!studioNeedsLogin({ studioDev: Boolean(import.meta.dev), customAuth })) {
     return
   }
 

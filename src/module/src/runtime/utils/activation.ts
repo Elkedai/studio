@@ -1,6 +1,7 @@
 import { getAppManifest, useState, useRuntimeConfig, useCookie } from '#imports'
 import type { StudioUser } from 'nuxt-studio/app'
 import { isInsideFrame } from './frame'
+import { studioNeedsLogin } from './studio-auth-mode'
 
 export async function defineStudioActivationPlugin(onStudioActivation: (user: StudioUser) => Promise<void>) {
   // Elkedai: the device preview shows the site in an iframe; Studio only runs in the top window.
@@ -10,7 +11,9 @@ export async function defineStudioActivationPlugin(onStudioActivation: (user: St
   const config = useRuntimeConfig().public.studio
   const cookie = useCookie('studio-session-check')
 
-  if (config.dev) {
+  // Elkedai fork: a site with its own login (`elkedai.customAuth`) needs it in dev mode too.
+  const customAuth = Boolean((config as { elkedai?: { customAuth?: boolean } }).elkedai?.customAuth)
+  if (!studioNeedsLogin({ studioDev: Boolean(config.dev), customAuth })) {
     return await onStudioActivation({
       provider: 'github',
       email: 'dev@nuxt.com',

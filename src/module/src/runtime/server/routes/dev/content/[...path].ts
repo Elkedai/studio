@@ -3,8 +3,11 @@ import { createError, eventHandler, getRequestHeader, readRawBody, setResponseHe
 import type { StorageMeta } from 'unstorage'
 // @ts-expect-error useStorage is not defined in .nuxt/imports.d.ts
 import { useStorage } from '#imports'
+import { requireStudioAuth } from '../../../utils/auth'
 
 export default eventHandler(async (event) => {
+  // Elkedai fork: with the site's own login, writing local files needs a session too.
+  await requireStudioAuth(event)
   const path = event.path.replace('/__nuxt_studio/dev/content/', '')
   const key = path.replace(/\//g, ':').replace(/^content:/, '')
   const storage = useStorage('nuxt_studio_content')

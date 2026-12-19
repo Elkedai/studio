@@ -51,7 +51,9 @@ export async function setStudioUserSession(event: H3Event, userSession: StudioUs
         ? config.studio?.git?.gitlabToken
         : null
 
-  if (!accessToken) {
+  // Elkedai fork: in dev mode Studio writes local files, no git (and no token) involved.
+  const studioDev = Boolean(config.public.studio.dev)
+  if (!accessToken && !studioDev) {
     throw createError({
       statusCode: 500,
       statusMessage: `Missing access token for ${provider} Git provider`,
@@ -64,7 +66,7 @@ export async function setStudioUserSession(event: H3Event, userSession: StudioUs
   await setInternalStudioUserSession(event, {
     ...userSession,
     provider,
-    accessToken: serverGit ? '' : accessToken,
+    accessToken: serverGit || !accessToken ? '' : accessToken,
   })
 }
 

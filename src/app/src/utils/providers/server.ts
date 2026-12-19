@@ -29,7 +29,7 @@ export function createServerProvider(options: GitOptions): GitProviderAPI {
       // No session: stop here. Treating the file as new would make a draft without its remote version,
       // so the conflict check and the review diff would silently compare against nothing.
       if ((error as { status?: number }).status === 401) {
-        throw new Error('Je sessie is verlopen. Log opnieuw in.', { cause: error })
+        throw Object.assign(new Error('Je sessie is verlopen. Log opnieuw in.'), { cause: error })
       }
       // Anything else (GitHub down, odd file name): keep editing possible, as the GitHub provider does.
       console.warn(`[Studio] Could not read ${path} from the repository`, error)
@@ -48,7 +48,7 @@ export function createServerProvider(options: GitOptions): GitProviderAPI {
     }
     catch (error) {
       const serverMessage = (error as { data?: { message?: string } }).data?.message
-      throw serverMessage ? new Error(serverMessage, { cause: error }) : error
+      throw serverMessage ? Object.assign(new Error(serverMessage), { cause: error }) : error
     }
   }
 

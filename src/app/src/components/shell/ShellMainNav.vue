@@ -6,6 +6,7 @@ import { useStudioState } from '../../composables/useStudioState'
 import { useElkedaiNav } from '../../composables/useElkedaiNav'
 import { useShell } from '../../composables/useShell'
 import { useUserMenu } from '../../composables/useUserMenu'
+import { showsLocalFilesystemLabel } from '../../utils/login-mode'
 import { isNavActionActive, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH } from '../../utils/shell'
 import type { ElkedaiNavAction } from '../../types'
 
@@ -16,6 +17,8 @@ const { devMode, preferences, updatePreference } = useStudioState()
 const { groups, open } = useElkedaiNav()
 const { navCollapsed, canExpandNav, navWidth, toggleNav, isResizingNav, startNavResize, setNavWidth } = useShell()
 const { user, userMenuItems } = useUserMenu()
+// Elkedai fork: with the site's own login the account menu shows locally too.
+const localLabel = computed(() => showsLocalFilesystemLabel({ devMode: devMode.value, customAuth: Boolean(host.meta.elkedai?.customAuth) }))
 const route = useRoute()
 
 const shellOption = host.meta.elkedai?.shell
@@ -157,13 +160,13 @@ const itemClass = 'flex items-center gap-2.5 w-full min-h-9 rounded-lg text-sm f
       :class="navCollapsed && 'flex justify-center'"
     >
       <span
-        v-if="devMode && !navCollapsed"
+        v-if="localLabel && !navCollapsed"
         class="block px-2 py-1.5 text-xs text-muted"
       >
         {{ $t('studio.footer.localFilesystem') }}
       </span>
       <UDropdownMenu
-        v-else-if="!devMode"
+        v-else-if="!localLabel"
         :portal="false"
         :items="userMenuItems"
         :content="{ side: 'top', align: 'start' }"
