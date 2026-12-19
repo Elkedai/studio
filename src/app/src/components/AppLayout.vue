@@ -8,6 +8,7 @@ import { useSidebar } from '../composables/useSidebar'
 import { useShell } from '../composables/useShell'
 import ShellMainNav from './shell/ShellMainNav.vue'
 import ShellTopbar from './shell/ShellTopbar.vue'
+import ShellDevicePreview from './shell/ShellDevicePreview.vue'
 import { SHELL_TOPBAR_HEIGHT } from '../utils/shell'
 
 defineProps<{
@@ -67,6 +68,7 @@ function onLeave(el: Element, done: () => void) {
   <template v-if="open && shell.enabled.value">
     <ShellMainNav />
     <ShellTopbar />
+    <ShellDevicePreview />
   </template>
   <Transition
     :css="false"

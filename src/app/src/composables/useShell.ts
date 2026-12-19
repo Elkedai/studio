@@ -3,7 +3,7 @@ import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { createSharedComposable } from './createSharedComposable'
 import { useStudio } from './useStudio'
 import { useSidebar } from './useSidebar'
-import { clampNavWidth, shellOffsets, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH } from '../utils/shell'
+import { clampNavWidth, shellOffsets, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, type ShellDevice } from '../utils/shell'
 
 // Elkedai: app shell (studio.elkedai.shell). Main sidebar + top bar + the editor panel, from 768px wide.
 
@@ -49,6 +49,14 @@ export const useShell = createSharedComposable(() => {
     handle.addEventListener('pointercancel', stop)
   }
 
+  /** Device preview: the current page in an iframe at a device width (off: the site as is). */
+  const device = ref<ShellDevice>('off')
+  /** Path of the page the site shows, followed into the preview iframe. */
+  const previewPath = ref(window.location.pathname + window.location.search)
+  host.on.routeChange((to) => {
+    previewPath.value = to.fullPath
+  })
+
   /** Where pages put their breadcrumb row: the top bar (teleport target), when the shell is on. */
   const crumbTarget = ref<HTMLElement>()
 
@@ -69,6 +77,8 @@ export const useShell = createSharedComposable(() => {
     setNavWidth: (width: number) => { navWidthPreference.value = clampNavWidth(width) },
     panelOpen,
     crumbTarget,
+    device,
+    previewPath,
     toggleNav: () => { navCollapsedPreference.value = !navCollapsedPreference.value },
     togglePanel: () => { panelOpen.value = !panelOpen.value },
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampNavWidth, isNavActionActive, shellOffsets, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, SHELL_TOPBAR_HEIGHT } from '../../../src/utils/shell'
+import { clampNavWidth, isNavActionActive, shellOffsets, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, SHELL_TOPBAR_HEIGHT, deviceLayout } from '../../../src/utils/shell'
 
 describe('shellOffsets', () => {
   it('main nav + open panel + top bar', () => {
@@ -48,5 +48,41 @@ describe('isNavActionActive', () => {
   it('media: active on the media screen', () => {
     expect(isNavActionActive({ type: 'media' }, { route: 'media', fsPath: 'public' })).toBe(true)
     expect(isNavActionActive({ type: 'media' }, { route: 'content', fsPath: 'pages' })).toBe(false)
+  })
+})
+
+describe('deviceLayout', () => {
+  const area = { width: 720, height: 844 }
+
+  it('shows the site as is without a device', () => {
+    expect(deviceLayout(area, 'off')).toBeNull()
+  })
+
+  it('scales a phone as a whole to fit, centred, with the page at the phone viewport', () => {
+    const layout = deviceLayout(area, 'mobile')!
+    expect(layout.scale).toBeCloseTo(772 / 844)
+    expect(layout.frame).toEqual({ left: 170, top: 24, width: 381, height: 796 })
+    expect(layout.screen).toEqual({ left: 182, top: 36, width: 357, height: 772 })
+    expect(layout.viewport).toEqual({ width: 390, height: 844 })
+  })
+
+  it('shows a phone at full size when there is room', () => {
+    const layout = deviceLayout({ width: 1200, height: 1000 }, 'mobile')!
+    expect(layout.scale).toBe(1)
+    expect(layout.frame).toEqual({ left: 393, top: 66, width: 414, height: 868 })
+  })
+
+  it('fits a desktop window to the width and fills the height below its toolbar', () => {
+    const layout = deviceLayout(area, 'desktop')!
+    expect(layout.scale).toBeCloseTo(672 / 1280)
+    expect(layout.frame).toEqual({ left: 24, top: 24, width: 672, height: 796 })
+    expect(layout.screen).toEqual({ left: 24, top: 64, width: 672, height: 756 })
+    expect(layout.viewport).toEqual({ width: 1280, height: 1440 })
+  })
+
+  it('never makes the screen narrower than nothing', () => {
+    const layout = deviceLayout({ ...area, width: 20 }, 'tablet')!
+    expect(layout.screen.width).toBe(0)
+    expect(layout.scale).toBe(0)
   })
 })

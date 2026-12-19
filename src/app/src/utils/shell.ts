@@ -33,3 +33,63 @@ export function isNavActionActive(action: ElkedaiNavAction, current: { route: st
   if (action.type === 'file') return current.fsPath === action.name
   return current.fsPath === action.name || current.fsPath.startsWith(`${action.name}/`)
 }
+
+/** Device preview: the page in an iframe at a device width, inside a simple device frame. */
+export type ShellDevice = 'off' | 'desktop' | 'tablet' | 'mobile'
+
+interface DeviceSpec {
+  /** Viewport of the page in CSS pixels; desktop has no fixed height (it fills the area). */
+  width: number
+  height?: number
+  /** Border around the screen; radius of the outer body and of the screen. */
+  bezel: number
+  radius: number
+  screenRadius: number
+  /** Window toolbar above the screen (desktop browser window). */
+  bar: number
+}
+
+export const SHELL_DEVICES: Record<Exclude<ShellDevice, 'off'>, DeviceSpec> = {
+  desktop: { width: 1280, bezel: 0, radius: 12, screenRadius: 0, bar: 40 },
+  tablet: { width: 820, height: 1180, bezel: 20, radius: 38, screenRadius: 18, bar: 0 },
+  mobile: { width: 390, height: 844, bezel: 12, radius: 56, screenRadius: 44, bar: 0 },
+}
+
+/** Room between the frame and the edges of the site area. */
+export const SHELL_DEVICE_MARGIN = 24
+
+interface Rect { left: number, top: number, width: number, height: number }
+
+export interface DeviceLayout {
+  /** Frame and screen, relative to the site area. */
+  frame: Rect
+  screen: Rect
+  /** The page's own viewport (iframe size before scaling) and the scale that fits it on the screen. */
+  viewport: { width: number, height: number }
+  scale: number
+}
+
+/** Frame, screen and page viewport for a device in the site area (right of the panel, below the top bar). */
+export function deviceLayout(area: { width: number, height: number }, device: ShellDevice): DeviceLayout | null {
+  if (device === 'off') return null
+  const { width, height, bezel, bar } = SHELL_DEVICES[device]
+  const roomWidth = Math.max(0, area.width - 2 * SHELL_DEVICE_MARGIN - 2 * bezel)
+  const roomHeight = Math.max(0, area.height - 2 * SHELL_DEVICE_MARGIN - 2 * bezel - bar)
+  // Phones and tablets keep their shape (scaled as a whole); desktop fits the width and fills the height.
+  const scale = Math.min(1, roomWidth / width, height ? roomHeight / height : 1)
+  const screenWidth = Math.round(width * scale)
+  const screenHeight = height ? Math.round(height * scale) : roomHeight
+  const frame = {
+    left: Math.round((area.width - screenWidth - 2 * bezel) / 2),
+    top: height ? Math.round((area.height - screenHeight - 2 * bezel - bar) / 2) : SHELL_DEVICE_MARGIN,
+    width: screenWidth + 2 * bezel,
+    height: screenHeight + 2 * bezel + bar,
+  }
+  const screen = { left: frame.left + bezel, top: frame.top + bezel + bar, width: screenWidth, height: screenHeight }
+  return {
+    frame,
+    screen,
+    viewport: { width, height: height ?? (scale > 0 ? Math.round(screenHeight / scale) : screenHeight) },
+    scale,
+  }
+}

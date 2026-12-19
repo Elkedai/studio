@@ -1,7 +1,11 @@
 import { getAppManifest, useState, useRuntimeConfig, useCookie } from '#imports'
 import type { StudioUser } from 'nuxt-studio/app'
+import { isInsideFrame } from './frame'
 
 export async function defineStudioActivationPlugin(onStudioActivation: (user: StudioUser) => Promise<void>) {
+  // Elkedai: the device preview shows the site in an iframe; Studio only runs in the top window.
+  if (isInsideFrame(window)) return
+
   const user = useState<StudioUser | null>('studio-session', () => null)
   const config = useRuntimeConfig().public.studio
   const cookie = useCookie('studio-session-check')

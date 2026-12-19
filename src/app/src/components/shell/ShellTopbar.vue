@@ -5,6 +5,7 @@ import { useStudio } from '../../composables/useStudio'
 import { useStudioState } from '../../composables/useStudioState'
 import { useShell } from '../../composables/useShell'
 import { useUserMenu } from '../../composables/useUserMenu'
+import ShellDeviceToggle from './ShellDeviceToggle.vue'
 
 // Elkedai shell: top bar right of the main sidebar — panel toggle, breadcrumb, publish and view-site actions.
 
@@ -48,6 +49,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
     />
 
     <div class="flex shrink-0 items-center gap-1">
+      <ShellDeviceToggle class="mr-1" />
       <UTooltip :text="syncLabel">
         <UButton
           icon="i-lucide-arrow-left-right"
