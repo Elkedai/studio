@@ -1,0 +1,471 @@
+/*
+ * Elkedai theme for the Studio editor UI. Injected last into the shadow root by app.vue when
+ * `studio.elkedai` is configured (plain Studio otherwise). Studio is built on Nuxt UI: overrides its
+ * --ui-* tokens and a few Studio views. Brand colour: `studio.elkedai.brandColor` (keep AA contrast).
+ */
+:host,
+.light {
+  --ui-primary: #111827;          /* neutral near-black, 17.7:1 on white */
+  --ui-text: #1f2937;
+  --ui-text-highlighted: #111827;
+  --ui-text-toned: #374151;
+  --ui-text-muted: #4b5563;       /* 7.6:1 */
+  --ui-text-dimmed: #6b7280;      /* 4.8:1 — default was too light for AA */
+  --ui-border: #e5e7eb;
+  --ui-border-muted: #eef0f3;
+  --ui-border-accented: #d1d5db;
+  --ui-bg-muted: #f9fafb;
+  --ui-bg-elevated: #f3f4f6;
+  --ui-bg-accented: #e5e7eb;
+}
+
+.dark {
+  --ui-primary: #f3f4f6;
+}
+
+/* Flat look: no drop shadows. Only --tw-shadow is reset, so focus rings (also box-shadow) keep working. */
+.shadow-xs,
+.shadow-sm,
+.shadow,
+.shadow-md,
+.shadow-lg,
+.shadow-xl {
+  --tw-shadow: 0 0 #0000;
+}
+
+/* Block and slot names in the regular font instead of monospace (code views keep mono). */
+.font-mono:not(pre, code, pre *, code *) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+/* Field descriptions: Studio uses 10px, too small to read comfortably. */
+.text-\[10px\] {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ---------- Sidebar: content tree ----------
+ * Structure-based selectors (Studio's TipTap editor). If a Studio update changes the
+ * markup these simply stop matching and Studio falls back to its own look. */
+
+/* Drag handle geometry (Studio/Nuxt UI): 24px wide, placed 8px left of the hovered block,
+ * top-aligned for blocks taller than 40px, vertically centred otherwise. It flips to the
+ * right when there is no room, so the editor keeps 52px left padding (card starts at 12px). */
+.ProseMirror {
+  padding-left: 52px;
+  padding-right: 12px;
+  font-size: 15px;
+}
+.ProseMirror p {
+  line-height: 1.6;
+}
+
+/* Space between top-level items (cards reach 10px above and below their block). */
+.ProseMirror > * {
+  margin-block: 1.75rem;
+}
+
+/* Each top-level block as a card, so blocks are visually separated.
+ * The card is drawn by ::before, so the block itself keeps no padding (the handle is
+ * centred on blocks up to 40px high; padding would push it off the header row).
+ * It reaches 40px left of the block: handle (32px..8px left of the block) has 8px on
+ * both sides, card border | 8 | handle | 8 | chevron. */
+.ProseMirror > [data-node-view-wrapper] {
+  position: relative;
+  isolation: isolate;
+  padding: 0 0.5rem 0 0;
+}
+.ProseMirror > [data-node-view-wrapper]::before {
+  content: '';
+  position: absolute;
+  inset: -10px -4px -10px -40px;
+  z-index: -1;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.625rem;
+  pointer-events: none;
+}
+.ProseMirror > [data-node-view-wrapper] > .my-3,
+.ProseMirror > :first-child > .group.mt-4 /* Page Settings */ {
+  margin-block: 0;
+}
+.ProseMirror > :first-child > .group.mt-4 > .border-l-2 {
+  border-left-color: transparent;
+}
+/* Page Settings cannot be dragged (the Studio fork shows no handle there), so no handle gutter:
+ * content starts 12px inside the card, like the fields in the data file editor. */
+.ProseMirror > :first-child > .group.mt-4 {
+  margin-left: -28px;
+}
+
+/* Block header row 28px high at the top of the block: same height and position as the
+ * drag handle, so both line up. */
+.ProseMirror > [data-node-view-wrapper] > .my-3 > .group,
+.ProseMirror > :first-child > .group.mt-4 > .border-l-2 {
+  min-height: 28px;
+  padding-block: 0;
+  padding-left: 0;
+}
+
+/* Block name: a bit larger and darker (not bold: it is a clickable toggle).
+ * Studio swaps text-muted for text-default when the block opens: match both, so the size does not jump. */
+.ProseMirror [data-node-view-wrapper] .text-xs.font-medium:is(.text-muted, .text-default) {
+  font-size: 13px;
+  color: var(--ui-text);
+}
+
+/* Less indentation for nested blocks. */
+.ProseMirror .ml-5 {
+  margin-left: 0.75rem;
+}
+
+/* Slot names ("# INTRODUCTIE"): normal case instead of shouting. */
+.ProseMirror button.uppercase {
+  text-transform: none;
+  color: var(--ui-text-muted);
+}
+
+/* Solid, subtle guide lines instead of dashed ones. */
+.ProseMirror .border-dashed {
+  border-style: solid;
+  border-color: var(--ui-border);
+}
+/* Slot content: the drag handle (32px wide incl. gap) sits where Studio draws a guide line,
+ * so drop the line and indent the text exactly the handle's width. */
+.ProseMirror .pl-5.border-l-2 {
+  padding-left: 36px;
+  border-left-color: transparent;
+}
+
+/* "5 props" badge: 8px is unreadable. */
+.ProseMirror .text-\[8px\]\/3 {
+  font-size: 10px;
+  line-height: 14px;
+}
+
+/* Block actions (edit props, delete) are hidden until hover in Studio:
+ * keep them faintly visible so they can be found, fully visible on hover/keyboard focus. */
+.ProseMirror .opacity-0.group-hover\:opacity-100 {
+  opacity: 0.55;
+}
+.ProseMirror .group:hover .opacity-0.group-hover\:opacity-100,
+.ProseMirror .group:focus-within .opacity-0.group-hover\:opacity-100 {
+  opacity: 1;
+}
+
+/* ---------- Block properties panel ("Hero properties") ---------- */
+[data-slot="content"][role="dialog"] > .not-prose {
+  width: 460px;
+  max-width: calc(100vw - 2rem);
+  /* Reka (popover lib) exposes the space left below/above the trigger. */
+  max-height: min(calc(var(--reka-popover-content-available-height, 75vh) - 1rem), 680px);
+  padding: 0;
+}
+
+/* Title as a sticky header. */
+[data-slot="content"][role="dialog"] > .not-prose > .text-sm.font-semibold:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0.875rem 1.25rem;
+  font-size: 15px;
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+/* Fields: breathing room. */
+[data-slot="content"][role="dialog"] > .not-prose > [data-slot="root"] {
+  margin: 0;
+  padding: 0.875rem 1.25rem 0;
+}
+[data-slot="content"][role="dialog"] > .not-prose > [data-slot="root"]:last-child {
+  padding-bottom: 1.25rem;
+}
+[data-slot="content"][role="dialog"] [data-slot="label"] {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+[data-slot="content"][role="dialog"] [data-slot="description"] {
+  margin-top: 0.125rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-text-muted);
+}
+[data-slot="content"][role="dialog"] .relative.mt-1 {
+  margin-top: 0.375rem;
+}
+
+/* Inputs: comfortable size (Studio: 12px text, 24px high). */
+[data-slot="content"][role="dialog"] input[data-slot="base"],
+[data-slot="content"][role="dialog"] textarea[data-slot="base"] {
+  min-height: 2.25rem;
+  padding-block: 0.5rem;
+  padding-inline-start: 0.75rem;
+  font-size: 14px;
+  line-height: 1.3;
+}
+/* Image thumbnail next to the image path. */
+[data-slot="content"][role="dialog"] .size-6.shrink-0,
+[data-slot="content"][role="dialog"] .size-6.shrink-0 img {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+[data-slot="content"][role="dialog"] .flex.items-center.gap-1:has(> .shrink-0) {
+  gap: 0.5rem;
+}
+
+/* Studio treats every prop with "image" in its name as a media field. For the alt text and
+ * focus point that media button is wrong (it would put an image path in the field): hide it. */
+input[name$="imageAlt"] ~ [data-slot="trailing"],
+input[name$="Focus"] ~ [data-slot="trailing"] {
+  display: none;
+}
+input[name$="imageAlt"],
+input[name$="Focus"] {
+  padding-inline-end: 0.75rem;
+}
+
+/* Block header hover: Studio draws a bordered box around the whole row, which clashes with
+ * the card and the drag handle. Instead, highlight only the label (chevron, name, badge),
+ * the same way Studio highlights slot names ("# Introductie"). Negative margin keeps the
+ * label in place; 6px padding leaves 2px between highlight and drag handle. */
+.ProseMirror .group.cursor-pointer.border-transparent:hover {
+  background: none;
+  border-color: transparent;
+}
+.ProseMirror .group.cursor-pointer.border-transparent > .flex.items-center.gap-2 {
+  min-height: 28px;
+  margin-left: -6px;
+  padding-inline: 6px 8px;
+  border-radius: calc(var(--ui-radius) * 1.5);
+  transition: background-color 150ms;
+}
+.ProseMirror .group.cursor-pointer.border-transparent:hover > .flex.items-center.gap-2 {
+  background: var(--ui-bg-elevated);
+}
+
+/* ---------- Data file editor (settings.yml, forms/*.yml) ----------
+ * Same field look as the block properties panel. Scoped to the editor container that holds
+ * top-level form fields, so other sidebar views are untouched. */
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) {
+  padding: 0.5rem 1.25rem 1.5rem;
+}
+.pt-2.pb-4.px-4.flex-1 > .text-xs.w-full.mt-2 {
+  margin-top: 1.25rem;
+}
+.pt-2.pb-4.px-4.flex-1 > .text-xs.w-full.mt-2:first-child {
+  margin-top: 0.75rem;
+}
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) [data-slot="label"] {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ui-text);
+}
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) [data-slot="description"] {
+  margin-top: 0.125rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-text-muted);
+}
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) .relative.mt-1 {
+  margin-top: 0.375rem;
+}
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) input[data-slot="base"],
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) textarea[data-slot="base"],
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) button[role="combobox"][data-slot="base"] {
+  min-height: 2.25rem;
+  padding-block: 0.5rem;
+  padding-inline-start: 0.75rem;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.pt-2.pb-4.px-4.flex-1:has(> .text-xs.w-full.mt-2) button[role="combobox"][data-slot="base"] {
+  width: 100%;
+  padding-inline-end: 0.75rem;
+}
+
+/* Lists (menu items, form fields): each item as a small card, like the blocks in the sidebar. */
+.pt-2.pb-4.px-4.flex-1 .flex.flex-col.gap-2.mt-2 {
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.pt-2.pb-4.px-4.flex-1 [data-slot="root"].group\/collapsible {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.625rem;
+  background: var(--ui-bg);
+  transition: border-color 150ms;
+}
+.pt-2.pb-4.px-4.flex-1 [data-slot="root"].group\/collapsible:hover {
+  border-color: var(--ui-border-accented);
+}
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible > [aria-expanded] {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+  cursor: pointer;
+}
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible > [aria-expanded] .text-xs.font-medium {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--ui-text);
+}
+/* Item actions (move up/down, delete): faintly visible instead of hidden until hover. */
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible > [aria-expanded] .opacity-0 {
+  opacity: 0.55;
+}
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible:hover > [aria-expanded] .opacity-0,
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible > [aria-expanded] .opacity-0:focus-visible {
+  opacity: 1;
+}
+/* Opened item: fields inside the card, separated from the header. */
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible > [data-slot="content"] > .border-l {
+  margin: 0;
+  padding: 0.75rem 0.75rem 1rem;
+  border-left: 0;
+  border-top: 1px solid var(--ui-border);
+}
+.pt-2.pb-4.px-4.flex-1 .group\/collapsible .space-y-2 > * + * {
+  margin-top: 0.875rem;
+}
+/* "Add items": a clear secondary action. */
+.pt-2.pb-4.px-4.flex-1 button.text-muted.text-xs.px-2.py-1 {
+  font-size: 13px;
+  color: var(--ui-primary);
+  padding: 0.375rem 0.5rem;
+}
+
+/* ---------- Page Settings (frontmatter panel at the top of the page editor) ----------
+ * Same look as the data file editor: fields directly in the block card, readable labels and inputs, groups (SEO) as cards. */
+.ProseMirror .relative.mt-1.border-l-2:has(> .px-4.pt-2.pb-4.overflow-y-auto) {
+  margin-top: 0.25rem;
+  border: 0;
+  background: none;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto {
+  padding: 0 0.25rem 1rem;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto [data-slot="root"].text-xs.w-full.mt-2 {
+  margin-top: 0.875rem;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto [data-slot="label"] {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ui-text);
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto [data-slot="description"] {
+  margin-top: 0.125rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-text-muted);
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .relative.mt-1 {
+  margin-top: 0.375rem;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto input[data-slot="base"],
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto textarea[data-slot="base"],
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto button[role="combobox"][data-slot="base"] {
+  min-height: 2.25rem;
+  padding-block: 0.5rem;
+  padding-inline-start: 0.75rem;
+  font-size: 14px;
+  line-height: 1.3;
+}
+/* Groups (SEO): a card with the fields inside, like list items in the data file editor. */
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .group\/collapsible {
+  margin-top: 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.625rem;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .group\/collapsible > [aria-expanded] {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .group\/collapsible > [aria-expanded] .text-xs.font-medium {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--ui-text);
+}
+.ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .group\/collapsible > [data-slot="content"] > .border-l {
+  margin: 0;
+  padding: 0 0.75rem 0.875rem;
+  border-left: 0;
+  border-top: 1px solid var(--ui-border);
+}
+
+/* ---------- File lists (Content and Media overviews) ---------- */
+/* Section headers ("DIRECTORIES", "MEDIA", "FILES"): normal case, like slot names. */
+h3.text-xs.uppercase.tracking-wider {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ui-text-muted);
+}
+/* Folder/file cards: white with a thin border, same radius as the sidebar block cards. */
+li > [data-slot="root"].rounded-lg.ring {
+  background: var(--ui-bg);
+  border-radius: 0.625rem;
+}
+li > [data-slot="root"].rounded-lg.ring:hover {
+  background: var(--ui-bg-muted);
+}
+li > [data-slot="root"].rounded-lg.ring [data-slot="body"] {
+  padding: 0.625rem 0.75rem;
+}
+li > [data-slot="root"].rounded-lg.ring .text-xs.text-dimmed {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+/* ---------- Media detail (image preview + info) ---------- */
+.bg-elevated.h-full:has(> .flex.flex-col.h-full.gap-4.p-4 > .max-h-\[350px\]) {
+  background: var(--ui-bg);
+}
+.flex.flex-col.h-full.gap-4.p-4:has(> .max-h-\[350px\]) {
+  padding: 1rem 1.25rem 1.5rem;
+}
+/* Preview: light backdrop so transparent PNG/SVG stay visible. */
+.flex.flex-col.h-full.gap-4.p-4 > .max-h-\[350px\] {
+  background: var(--ui-bg-muted);
+  border-color: var(--ui-border);
+  border-radius: 0.625rem;
+}
+/* Width / height / type: one row with dividers instead of three separate boxes. */
+.flex.flex-col.h-full.gap-4.p-4 > .grid.grid-cols-2.gap-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.625rem;
+  overflow: hidden;
+}
+.flex.flex-col.h-full.gap-4.p-4 > .grid.grid-cols-2.gap-3 > div {
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-bg);
+}
+.flex.flex-col.h-full.gap-4.p-4 > .grid.grid-cols-2.gap-3 > div + div {
+  border-left: 1px solid var(--ui-border);
+}
+.flex.flex-col.h-full.gap-4.p-4 > .grid.grid-cols-2.gap-3 .text-xs,
+.flex.flex-col.h-full.gap-4.p-4 > .p-3.rounded-lg .text-xs {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+.flex.flex-col.h-full.gap-4.p-4 > .grid.grid-cols-2.gap-3 .text-sm {
+  font-size: 14px;
+}
+/* Public path / Markdown: same card style. */
+.flex.flex-col.h-full.gap-4.p-4 > .p-3.rounded-lg {
+  padding: 0.75rem 0.875rem;
+  border-color: var(--ui-border);
+  border-radius: 0.625rem;
+}
+.flex.flex-col.h-full.gap-4.p-4 > .p-3.rounded-lg > .absolute {
+  top: 0.5rem;
+  right: 0.5rem;
+}

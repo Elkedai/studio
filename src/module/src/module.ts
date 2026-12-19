@@ -183,6 +183,11 @@ export interface ElkedaiOptions {
    * (block N of the page body = child N of the rendered content wrapper).
    */
   highlight?: boolean
+  /**
+   * Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Keep 4.5:1 contrast with white.
+   * Setting any `studio.elkedai` option also turns on the Elkedai theme.
+   */
+  brandColor?: string
 }
 
 export interface ElkedaiNavItem {

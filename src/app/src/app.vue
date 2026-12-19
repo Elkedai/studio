@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useStudio } from './composables/useStudio'
-import { watch, ref, computed } from 'vue'
+import { watch, ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudioState } from './composables/useStudioState'
 import * as locales from '@nuxt/ui/locale'
 import { showStudioTabs } from './utils/breadcrumb'
+import { brandColorCss } from './utils/brand'
+import elkedaiTheme from './assets/css/elkedai-theme.css?raw'
 
 const { host, ui, isReady, context, documentTree } = useStudio()
 const { location, preferences } = useStudioState()
@@ -35,6 +37,17 @@ watch(ui.sidebar.sidebarWidth, () => {
 
 // Nuxt UI Portal element
 const appPortal = ref<HTMLElement>()
+
+// Elkedai theme: only with `studio.elkedai` configured. Appended last to the shadow root, so it wins
+// over Studio's own styles at equal specificity.
+onMounted(() => {
+  const root = appPortal.value?.getRootNode()
+  if (!Object.keys(host.meta.elkedai ?? {}).length || !(root instanceof ShadowRoot) || root.querySelector('style[data-elkedai-theme]')) return
+  const style = document.createElement('style')
+  style.setAttribute('data-elkedai-theme', '')
+  style.textContent = `${elkedaiTheme}\n${brandColorCss(host.meta.elkedai?.brandColor)}`
+  root.append(style)
+})
 
 const activeDocuments = ref<{ fsPath: string, title: string }[]>([])
 function detectActiveDocuments() {

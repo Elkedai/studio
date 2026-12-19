@@ -181,7 +181,9 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         const id = generateIdFromFsPath(fsPath, collectionInfo)
         const resolveWrapper = () => Array.from(document.querySelectorAll('[data-content-id]'))
           .find(el => el.getAttribute('data-content-id') === id) ?? null
-        highlightSection(resolveWrapper, index, count, label, '#111827')
+        const brand = studioConfig.elkedai?.brandColor
+        const color = typeof brand === 'string' && CSS.supports('color', brand) ? brand : '#111827'
+        highlightSection(resolveWrapper, index, count, label, color)
       },
       clearSectionHighlight: () => clearSectionHighlight(),
       updateStyles: () => {

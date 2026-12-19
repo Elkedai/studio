@@ -31,6 +31,8 @@ export interface ElkedaiOptions {
   pageTree?: ElkedaiPageTreeOptions
   /** Outline the site section of the block being edited in the page editor. */
   highlight?: boolean
+  /** Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Keep 4.5:1 contrast with white. */
+  brandColor?: string
 }
 
 export interface ElkedaiPageTreeOptions {
