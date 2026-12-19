@@ -51,8 +51,6 @@ export const useShell = createSharedComposable(() => {
 
   /** Where pages put their breadcrumb row: the top bar (teleport target), when the shell is on. */
   const crumbTarget = ref<HTMLElement>()
-  /** Where the item actions (⋮) go: next to Page Settings when a page editor shows it, else the panel row. */
-  const actionsTarget = ref<HTMLElement>()
 
   watch([enabled, navWidth, panelOpen, sidebarWidth], () => {
     host.ui.setShellOffsets(enabled.value
@@ -71,7 +69,6 @@ export const useShell = createSharedComposable(() => {
     setNavWidth: (width: number) => { navWidthPreference.value = clampNavWidth(width) },
     panelOpen,
     crumbTarget,
-    actionsTarget,
     toggleNav: () => { navCollapsedPreference.value = !navCollapsedPreference.value },
     togglePanel: () => { panelOpen.value = !panelOpen.value },
   }

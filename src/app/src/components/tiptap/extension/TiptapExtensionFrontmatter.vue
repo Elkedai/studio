@@ -3,7 +3,6 @@ import { nodeViewProps, NodeViewWrapper, NodeViewContent } from '@tiptap/vue-3'
 import { ref, computed } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useAI } from '../../../composables/useAI'
-import { useShell } from '../../../composables/useShell'
 import type { Draft07 } from '@nuxt/content'
 
 const nodeProps = defineProps(nodeViewProps)
@@ -12,12 +11,6 @@ const { host, context } = useStudio()
 const ai = useAI(host)
 
 const collapsed = ref(true)
-
-// Elkedai shell: the page's actions (⋮) sit right of this card, outside it.
-const shell = useShell()
-function setActionsTarget(el: unknown) {
-  shell.actionsTarget.value = el instanceof HTMLElement ? el : undefined
-}
 
 const textColor = computed(() => collapsed.value ? 'text-muted group-hover/header:text-default' : 'text-default')
 
@@ -55,16 +48,8 @@ const shouldShowFrontmatter = computed(() => {
     <div
       v-if="shouldShowFrontmatter"
       class="group mt-4 mb-3 transition-all duration-150"
-      :class="{ 'relative mr-11': shell.enabled.value }"
       contenteditable="false"
     >
-      <div
-        v-if="shell.enabled.value"
-        :ref="setActionsTarget"
-        data-elkedai-page-actions
-        class="absolute top-0 -right-11 flex h-7 w-7 items-center justify-center"
-        @click.stop
-      />
       <div
         class="group/header flex items-center justify-between cursor-pointer px-2 py-1.5 border-l-2 border-muted hover:border-accented transition-colors duration-150"
         @click="collapsed = !collapsed"

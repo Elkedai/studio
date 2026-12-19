@@ -211,11 +211,14 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         </template>
       </UEditorToolbar>
 
+      <!-- Elkedai: always `fixed` (important: the plugin starts it with an inline `position: absolute`). floating-ui
+           measures against the element's offset parent, so the first hover placed the handle off by its wrapper's offset. -->
       <UEditorDragHandle
         v-slot="{ ui }"
         :editor="editor"
         :nested="nestedDragHandle"
         :options="{ strategy: 'fixed' }"
+        class="fixed!"
         @node-change="setSelectedNode"
       >
         <UDropdownMenu

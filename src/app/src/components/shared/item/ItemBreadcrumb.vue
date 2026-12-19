@@ -7,12 +7,17 @@ import { useStudio } from '../../../composables/useStudio'
 import { findParentFromFsPath } from '../../../utils/tree'
 import { folderLabel, rootNavKey, showStudioTabs } from '../../../utils/breadcrumb'
 import { useElkedaiNav } from '../../../composables/useElkedaiNav'
+import { useShell } from '../../../composables/useShell'
 import { useI18n } from 'vue-i18n'
 
 const { context, host } = useStudio()
 
 /** Without tabs, Media is reached from the site's menu: "Content ›" leads back to the start of Content. */
 const { backToStart } = useElkedaiNav()
+/** Elkedai shell: the main nav is where you choose; the root crumb ("Inhoud") is only the start of the path, not a link. */
+const shell = useShell()
+const labelClass = 'cursor-default pointer-events-none'
+const rootIsLabel = computed(() => shell.enabled.value && (host.meta.elkedai?.nav?.length ?? 0) > 0)
 const { t } = useI18n()
 
 const currentItem = computed(() => context.activeTree.value.currentItem.value)
@@ -27,9 +32,13 @@ const items = computed<BreadcrumbItem[]>(() => {
       context.activeTree.value.select(rootTreeItem)
     },
   }
+  if (rootIsLabel.value && rootTreeItem.name !== 'public') {
+    delete (rootBreadcrumbItem as BreadcrumbItem).onClick
+    Object.assign(rootBreadcrumbItem, { class: labelClass })
+  }
 
   const contentCrumb: BreadcrumbItem[] = rootTreeItem.name === 'public' && !showStudioTabs(host.meta.elkedai)
-    ? [{ icon: 'i-lucide-folder-git', label: t('studio.nav.content'), onClick: backToStart }]
+    ? [{ icon: 'i-lucide-folder-git', label: t('studio.nav.content'), ...(rootIsLabel.value ? { class: labelClass } : { onClick: backToStart }) }]
     : []
   if (contentCrumb.length) delete (rootBreadcrumbItem as BreadcrumbItem).icon
 

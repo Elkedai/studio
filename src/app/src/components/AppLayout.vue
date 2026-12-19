@@ -44,8 +44,11 @@ function onEnter(el: Element, done: () => void) {
   }, 10)
 
   setTimeout(() => {
-    // Elkedai: drop the inline transition so the shell's class transition (left) applies afterwards.
+    // Elkedai: drop the inline transition so the shell's class transition (left) applies afterwards, and the
+    // transform: any transform makes the panel the containing block of position:fixed children, which puts the
+    // editor's drag handle (positioned for the viewport) off by the panel's offset.
     element.style.transition = ''
+    element.style.transform = ''
     done()
   }, 300)
 }

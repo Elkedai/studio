@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router'
 import { useStudio } from './useStudio'
 import { useStudioState } from './useStudioState'
 import { StudioFeature, type ElkedaiNavAction } from '../types'
-import { resolveNavTarget } from '../utils/elkedai-nav'
+import { firstNavAction, resolveNavTarget } from '../utils/elkedai-nav'
 
 /** Set when "Content ›" on Media leads back: the nav then focuses its first item (keyboard users keep their place). */
 const focusRequested = ref(false)
@@ -43,5 +43,11 @@ export function useElkedaiNav() {
     await documentTree.select(documentTree.rootItem.value)
   }
 
-  return { groups, open, backToStart, focusRequested }
+  /** Elkedai shell: the Content root has nothing of its own to show, so open the menu's first item instead. */
+  async function openFirst() {
+    const action = firstNavAction(groups)
+    if (action) await open(action)
+  }
+
+  return { groups, open, openFirst, backToStart, focusRequested }
 }

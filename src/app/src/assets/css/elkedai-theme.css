@@ -86,10 +86,6 @@
   border-radius: 0.625rem;
   pointer-events: none;
 }
-/* App shell: the page actions (⋮) sit right of the Page Settings card, outside it (Page Settings is 44px narrower). */
-.ProseMirror > [data-node-view-wrapper]:has(> .group.mt-4 > [data-elkedai-page-actions])::before {
-  right: 40px;
-}
 .ProseMirror > [data-node-view-wrapper] > .my-3,
 .ProseMirror > :first-child > .group.mt-4 /* Page Settings */ {
   margin-block: 0;

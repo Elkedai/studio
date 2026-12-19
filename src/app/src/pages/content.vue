@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import ShellCrumbRow from '../components/shell/ShellCrumbRow.vue'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useStudio } from '../composables/useStudio'
 import { StudioItemActionId, TreeStatus, StudioFeature } from '../types'
 import { indexFirst } from '../utils/tree'
 import { useShell } from '../composables/useShell'
+import { useElkedaiNav } from '../composables/useElkedaiNav'
 
 const { context, documentTree, host } = useStudio()
 
@@ -19,6 +20,9 @@ const folderTree = computed(() => (documentTree.current.value || []).filter(f =>
 const fileTree = computed(() => indexFirst((documentTree.current.value || []).filter(f => f.type === 'file')))
 
 const currentTreeItem = computed(() => documentTree.currentItem.value)
+const showItemActions = computed(() => !showPageTree.value
+  && !(hasNav && shell.enabled.value && currentTreeItem.value.type === 'root')
+  && !(Object.keys(host.meta.elkedai ?? {}).length && currentTreeItem.value.type === 'file'))
 const currentDraftItem = computed(() => documentTree.draft.current.value)
 
 const showFolderForm = computed(() => {
@@ -35,15 +39,23 @@ const showFileForm = computed(() => {
       context.actionInProgress.value?.id === StudioItemActionId.RenameItem
       && context.actionInProgress.value?.item?.type === 'file')
 })
+
+// Elkedai shell: the Content root is no place of its own (the main nav is), so it opens the nav's first item.
+const shellRoot = computed(() => hasNav && shell.enabled.value && currentTreeItem.value.type === 'root')
+const { openFirst } = useElkedaiNav()
+watch(() => shellRoot.value && !showFolderForm.value && !showFileForm.value, (atRoot) => {
+  if (atRoot) openFirst()
+}, { immediate: true })
 </script>
 
 <template>
   <div class="h-full flex flex-col">
     <ShellCrumbRow>
       <ItemBreadcrumb />
-      <!-- The folder actions would rename or delete the pages folder itself: not in the page tree. -->
+      <!-- The folder actions would rename or delete the pages folder itself: not in the page tree.
+           Elkedai: no actions in the page editor either; files are managed from their list or the page tree. -->
       <template
-        v-if="!showPageTree"
+        v-if="showItemActions"
         #actions
       >
         <ItemActionsToolbar />
