@@ -11,7 +11,7 @@ import { useHooks } from './useHooks'
 import { useError } from './useError'
 import { consola } from 'consola'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 const hooks = useHooks()
 const { showError } = useError()
 

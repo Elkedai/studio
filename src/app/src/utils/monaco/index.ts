@@ -7,7 +7,7 @@ export { setupSuggestion } from './mdc-compilation'
 export type { editor as Editor } from 'modern-monaco/editor-core'
 export type Monaco = Awaited<ReturnType<typeof import('modern-monaco')['init']>>
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 const localeImports: Record<string, () => Promise<unknown>> = {
   // @ts-expect-error -- CDN import

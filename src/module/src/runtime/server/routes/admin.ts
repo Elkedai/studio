@@ -76,7 +76,7 @@ export default eventHandler((event) => {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Content Studio</title>
+    <title>Studio</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
@@ -312,7 +312,7 @@ export default eventHandler((event) => {
         </div>
 
         <div class="header">
-            <h1>Nuxt Studio</h1>
+            <h1>Studio</h1>
             <p>Sign in to start editing your website.</p>
         </div>
 

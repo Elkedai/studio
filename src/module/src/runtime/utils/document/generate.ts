@@ -20,7 +20,7 @@ import { addPageTypeFields, generateStemFromId, getFileExtension } from './utils
 import { cleanDataKeys } from './schema'
 import { comarkTreeFromLegacyDocument, padBlankLinesInComponents, unbindComarkTree } from './legacy'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 export async function documentFromContent(id: string, content: string, options: MarkdownParsingOptions = { compress: true }): Promise<DatabaseItem | null> {
   const [_id, _hash] = id.split('#')

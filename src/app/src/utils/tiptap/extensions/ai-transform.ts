@@ -27,7 +27,7 @@ export interface AITransformState {
   } | null
 }
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {

@@ -11,8 +11,9 @@ interface GitHubUser {
   name: string | null
 }
 
-const NUXT_STUDIO_COAUTHOR = 'Co-authored-by: Nuxt Studio <noreply@nuxt.studio>'
-const logger = consola.withTag('Nuxt Studio')
+// Elkedai: commits from Studio carry our product name, not upstream's.
+const NUXT_STUDIO_COAUTHOR = 'Co-authored-by: Studio <noreply@nuxt.studio>'
+const logger = consola.withTag('Studio')
 
 export function createGitHubProvider(options: GitOptions): GitProviderAPI {
   const { owner, repo, token, branch, rootDir, authorName, authorEmail } = options

@@ -5,7 +5,7 @@ import type { GitOptions, GitProviderAPI, GitFile, RawFile, CommitResult, Commit
 import { DraftStatus } from '../../types/draft'
 import { StudioFeature } from '../../types'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 /**
  * GitLab repository commit actions expect raw base64 payload. Upload flows often

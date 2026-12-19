@@ -9,7 +9,7 @@ import type { Collections } from '@nuxt/content'
 import type { DatabasePageItem, AIHintOptions } from 'nuxt-studio/app'
 import type { ModuleOptions } from '../../../../module'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 const MAX_CONTEXT_LENGTH = 16000
 
 /**

@@ -11,7 +11,7 @@ export function brandColorCss(value: unknown, isColor: (value: string) => boolea
   if (typeof value !== 'string' || !value.trim()) return ''
   const color = value.trim()
   if (!SAFE_VALUE.test(color) || !isColor(color)) {
-    console.warn(`[nuxt-studio] studio.elkedai.brandColor "${color}" is not a CSS colour; using the default.`)
+    console.warn(`[studio] studio.elkedai.brandColor "${color}" is not a CSS colour; using the default.`)
     return ''
   }
   return `:host, .light { --ui-primary: ${color}; }`

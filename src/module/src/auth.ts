@@ -1,7 +1,7 @@
 import { useLogger } from '@nuxt/kit'
 import type { ModuleOptions } from './module'
 
-const logger = useLogger('Nuxt Studio')
+const logger = useLogger('Studio')
 
 export function validateAuthConfig(options: ModuleOptions): void {
   const provider = options.repository?.provider || 'github'

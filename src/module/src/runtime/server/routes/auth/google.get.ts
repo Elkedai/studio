@@ -6,7 +6,7 @@ import { generateOAuthState, requestAccessToken, validateOAuthState } from '../.
 import { setInternalStudioUserSession } from '../../utils/session'
 import { mergeConfig } from '../../utils/object'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 export interface GoogleUser {
   sub: string

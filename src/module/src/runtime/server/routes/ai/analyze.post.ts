@@ -17,7 +17,7 @@ import {
 import type { ContentSample, CollectionMetadata } from '../../types/ai'
 import { ContentType } from '../../types/ai'
 
-const logger = consola.withTag('Nuxt Studio')
+const logger = consola.withTag('Studio')
 
 /**
  * EXPERIMENTAL:
