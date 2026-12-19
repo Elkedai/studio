@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { extname, resolve } from 'node:path'
 import { hasProtocol, parseURL } from 'ufo'
 import { useRuntimeConfig } from '#imports'
+import { useNitroApp } from 'nitropack/runtime'
+import { isForeignImageId } from '../../../utils/image-source'
 
 export const IPX_PREFIX = '/__nuxt_studio/ipx'
 export const DAY_IN_SECONDS = 60 * 60 * 24
@@ -21,25 +23,23 @@ type IpxHandler = (id: string, modifiers?: Record<string, string>) => { process:
 
 let cachedIpx: IpxHandler | null | undefined
 let cachedIpxModule: Promise<typeof import('ipx') | null> | undefined
-const ipxByOrigin = new Map<string, IpxHandler>()
+let sameOriginIpx: IpxHandler | undefined
 
 /**
- * Creates IPX storage backed by same-origin HTTP requests.
+ * Creates IPX storage backed by this site's own public assets (fetched inside the Nitro app).
  *
  * This is used in production deployments where the local filesystem is not
  * accessible at runtime even though assets are still publicly served.
  *
- * @param origin - Current request origin.
- * @returns An IPX storage implementation that proxies asset reads through HTTP.
+ * @returns An IPX storage implementation that reads the site's own assets.
  * @example
- * createSameOriginStorage('https://example.com')
+ * createSameOriginStorage()
  */
-function createSameOriginStorage(origin: string): IPXStorage {
+function createSameOriginStorage(): IPXStorage {
   return {
     name: 'same-origin',
     async getMeta(id: string): Promise<IPXStorageMeta | undefined> {
-      const url = `${origin}/${id.replace(/^\/+/, '')}`
-      const response = await fetch(url, { method: 'HEAD' })
+      const response = await fetchOwnAsset(id, { method: 'HEAD' })
       if (!response.ok) return undefined
       const lastModified = response.headers.get('last-modified')
       return {
@@ -48,12 +48,20 @@ function createSameOriginStorage(origin: string): IPXStorage {
       }
     },
     async getData(id: string): Promise<ArrayBuffer | undefined> {
-      const url = `${origin}/${id.replace(/^\/+/, '')}`
-      const response = await fetch(url)
+      const response = await fetchOwnAsset(id)
       if (!response.ok) return undefined
       return response.arrayBuffer()
     },
   }
+}
+
+/**
+ * Elkedai fork: a public asset of this site, fetched inside the Nitro app (no network). The old code fetched
+ * `<request origin>/<id>`, and the origin comes from the client's Host header: a forged Host made the server fetch
+ * from anywhere.
+ */
+function fetchOwnAsset(id: string, init?: RequestInit): Promise<Response> {
+  return useNitroApp().localFetch(`/${id.replace(/^\/+/, '')}`, init)
 }
 
 /**
@@ -124,15 +132,13 @@ export async function getIpx(domain?: string, originUrl?: string): Promise<IpxHa
   }
 
   if (originUrl && !studioConfig.dev) {
-    const cached = ipxByOrigin.get(originUrl)
-    if (cached) return cached
-
-    const ipx = createIPX({
-      storage: createSameOriginStorage(originUrl),
-      maxAge: DAY_IN_SECONDS,
-    })
-    ipxByOrigin.set(originUrl, ipx)
-    return ipx
+    if (!sameOriginIpx) {
+      sameOriginIpx = createIPX({
+        storage: createSameOriginStorage(),
+        maxAge: DAY_IN_SECONDS,
+      })
+    }
+    return sameOriginIpx
   }
 
   if (!cachedIpx) {
@@ -165,7 +171,7 @@ export function getContentTypeFromPath(path: string) {
 }
 
 export async function getOriginalImage(id: string, originUrl?: string): Promise<Buffer | null> {
-  if (hasProtocol(id)) return getOriginalExternalImage(id)
+  if (isForeignImageId(id)) return mediaConfig.external ? getOriginalExternalImage(id) : null
   if (originUrl && !studioConfig.dev) return getOriginalHttpImage(id, originUrl)
   return getOriginalFsImage(id)
 }
@@ -182,20 +188,19 @@ export async function getOriginalExternalImage(id: string): Promise<Buffer | nul
 }
 
 /**
- * Fetches a public asset by constructing an HTTP URL from the server origin.
+ * Fetches a public asset of this site (inside the Nitro app, never from the request's Host).
  * Used as a fallback in production when the local filesystem path is unavailable
  * (e.g. serverless deployments where the build-time publicDir no longer exists).
  *
  * @param id - Relative file path (e.g. `images/photo.jpg`)
- * @param originUrl - Current request origin (e.g. `https://mysite.com`)
+ * @param _originUrl - Ignored (Elkedai fork: kept for the call signature)
  * @returns The original file contents when found, otherwise `null`.
  * @example
  * await getOriginalHttpImage('images/photo.jpg', 'https://example.com')
  */
-export async function getOriginalHttpImage(id: string, originUrl: string): Promise<Buffer | null> {
+export async function getOriginalHttpImage(id: string, _originUrl: string): Promise<Buffer | null> {
   try {
-    const url = `${originUrl}/${id.replace(/^\/+/, '')}`
-    const response = await fetch(url)
+    const response = await fetchOwnAsset(id)
     if (!response.ok) return null
     return Buffer.from(await response.arrayBuffer())
   }

@@ -1,6 +1,5 @@
 import { defineEventHandler } from 'h3'
 import { useRuntimeConfig } from '#imports'
-import { createHash } from 'node:crypto'
 import { defu } from 'defu'
 import { detectRepositoryFromCI } from '../utils/repository'
 
@@ -73,22 +72,6 @@ export default defineEventHandler((event) => {
     }
   }
 
-  if (!config.studio.auth.sessionSecret) {
-    const credValues = [
-      config.studio.auth.github?.clientId,
-      config.studio.auth.github?.clientSecret,
-      config.studio.auth.gitlab?.applicationId,
-      config.studio.auth.gitlab?.applicationSecret,
-      config.studio.auth.google?.clientId,
-      config.studio.auth.google?.clientSecret,
-      config.studio.auth.sso?.serverUrl,
-      config.studio.auth.sso?.clientId,
-      config.studio.auth.sso?.clientSecret,
-      config.studio.git?.githubToken,
-      config.studio.git?.gitlabToken,
-    ]
-    if (credValues.some(Boolean)) {
-      config.studio.auth.sessionSecret = createHash('md5').update(credValues.join('')).digest('hex')
-    }
-  }
+  // Elkedai fork: no fallback secret derived from the credentials (md5 of the git token, which every logged-in
+  // user can read). Without NUXT_STUDIO_AUTH_SESSION_SECRET sessions fail closed instead.
 })

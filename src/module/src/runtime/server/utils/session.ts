@@ -1,6 +1,5 @@
-import type { H3Event } from 'h3'
+import type { H3Event, SessionConfig } from 'h3'
 import { createError, deleteCookie, setCookie, useSession, getRequestProtocol } from 'h3'
-import { defu } from 'defu'
 import type { StudioUser, GitProviderType } from 'nuxt-studio/app'
 import { useRuntimeConfig } from '#imports'
 import { useNitroApp } from 'nitropack/runtime'
@@ -17,6 +16,30 @@ interface StudioUserSession {
 }
 
 const requiredUserFields: Array<keyof StudioUser> = ['name', 'email']
+
+/** Elkedai fork: sessions end after 12 hours, whatever the browser does with the cookie. */
+export const STUDIO_SESSION_MAX_AGE = 12 * 60 * 60
+
+/**
+ * Elkedai fork: the one session config every Studio route (and a site with its own login) must use.
+ * `sessionHeader: false`: h3 would otherwise also accept the session from an `x-studio-session-session` header,
+ * which a site check on the cookie does not see. `maxAge` is sealed into the cookie value, so an old copy expires too.
+ */
+export function studioSessionConfig(event: H3Event): SessionConfig {
+  return {
+    name: 'studio-session',
+    password: useRuntimeConfig(event).studio?.auth?.sessionSecret as string,
+    maxAge: STUDIO_SESSION_MAX_AGE,
+    sessionHeader: false,
+    cookie: {
+      // Use secure cookies over HTTPS, required for locally testing purposes
+      secure: getRequestProtocol(event) === 'https',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+    },
+  }
+}
 
 export async function setStudioUserSession(event: H3Event, userSession: StudioUserSession) {
   const config = useRuntimeConfig(event)
@@ -52,21 +75,10 @@ export async function setInternalStudioUserSession(event: H3Event, user: StudioU
     })
   }
 
-  const session = await useSession(event, {
-    name: 'studio-session',
-    password: useRuntimeConfig(event).studio?.auth?.sessionSecret,
-    cookie: {
-      // Use secure cookies over HTTPS, required for locally testing purposes
-      secure: getRequestProtocol(event) === 'https',
-      path: '/',
-    },
-  })
+  const session = await useSession(event, studioSessionConfig(event))
 
-  const payload = defu({
-    user: {
-      ...user,
-    },
-  }, session.data)
+  // Replace the user as a whole: merging would keep fields (role, avatar, …) of whoever was logged in before.
+  const payload = { ...session.data, user: { ...user } }
 
   await session.update(payload)
 
@@ -88,15 +100,7 @@ export async function setInternalStudioUserSession(event: H3Event, user: StudioU
 }
 
 export async function clearStudioUserSession(event: H3Event) {
-  const session = await useSession(event, {
-    name: 'studio-session',
-    password: useRuntimeConfig(event).studio?.auth?.sessionSecret,
-    cookie: {
-      // Use secure cookies over HTTPS, required for locally testing purposes
-      secure: getRequestProtocol(event) === 'https',
-      path: '/',
-    },
-  })
+  const session = await useSession(event, studioSessionConfig(event))
 
   const user = session.data.user as StudioUser | undefined
 

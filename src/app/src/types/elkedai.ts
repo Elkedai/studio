@@ -23,6 +23,8 @@ export interface ElkedaiNavGroup {
 }
 
 export interface ElkedaiOptions {
+  /** The site logs users in itself; see the module option. */
+  customAuth?: boolean
   /** Display names for content folders in the breadcrumb, by exact path. */
   folderLabels?: Record<string, string>
   /** Show the Content/Media tabs (default true). */

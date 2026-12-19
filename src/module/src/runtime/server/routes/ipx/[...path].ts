@@ -1,5 +1,7 @@
 import { createError, eventHandler, getRequestURL, setResponseHeader } from 'h3'
+import { useRuntimeConfig } from '#imports'
 import { requireStudioAuth } from '../../utils/auth'
+import { isForeignImageId } from '../../../utils/image-source'
 import { DAY_IN_SECONDS, IPX_PREFIX, getContentTypeFromPath, getIpx, getOriginalImage, isIpxProcessable, parseIpxPath, requireAllowedDomain } from '../../utils/media/ipx'
 
 /**
@@ -20,6 +22,11 @@ export default eventHandler(async (event) => {
   const parsed = parseIpxPath(url.pathname)
   if (!parsed) {
     return
+  }
+
+  // Elkedai fork: without external media only this site's own files are served (no SSRF to internal URLs).
+  if (!useRuntimeConfig(event).public.studio.media?.external && isForeignImageId(parsed.id)) {
+    throw createError({ statusCode: 400, statusMessage: 'IPX_FORBIDDEN_SOURCE' })
   }
 
   const domain = requireAllowedDomain(parsed.id)

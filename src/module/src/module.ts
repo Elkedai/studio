@@ -152,6 +152,11 @@ interface GitLabRepositoryOptions extends RepositoryOptions {
 
 export interface ElkedaiOptions {
   /**
+   * The site logs users in itself (with `setStudioUserSession`). Studio then registers no OAuth routes, no handler
+   * on `route`, and no AI routes unless `ai.apiKey` is set at build time.
+   */
+  customAuth?: boolean
+  /**
    * Display names for content folders, by exact path. Example: `{ pages: "Pagina's" }`.
    */
   folderLabels?: Record<string, string>
@@ -563,6 +568,10 @@ export default defineNuxtModule<ModuleOptions>({
         name: 'clearStudioUserSession',
         from: runtime('./server/utils/session'),
       },
+      {
+        name: 'studioSessionConfig',
+        from: runtime('./server/utils/session'),
+      },
     ])
 
     if (nuxt.options.dev === false || options.development?.sync === false) {
@@ -589,7 +598,9 @@ export default defineNuxtModule<ModuleOptions>({
       validateAuthConfig(options)
     }
 
-    if (options.ai) {
+    // Elkedai fork: with `elkedai.customAuth` the AI routes only exist when an AI key is configured at build time.
+    const customAuth = Boolean(options.elkedai?.customAuth)
+    if (options.ai && (!customAuth || options.ai.apiKey)) {
       await setAIFeature(options, nuxt, runtime)
     }
 
@@ -772,22 +783,26 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     /* Server routes */
-    addServerHandler({
-      route: '/__nuxt_studio/auth/github',
-      handler: runtime('./server/routes/auth/github.get'),
-    })
-    addServerHandler({
-      route: '/__nuxt_studio/auth/google',
-      handler: runtime('./server/routes/auth/google.get'),
-    })
-    addServerHandler({
-      route: '/__nuxt_studio/auth/gitlab',
-      handler: runtime('./server/routes/auth/gitlab.get'),
-    })
-    addServerHandler({
-      route: '/__nuxt_studio/auth/sso',
-      handler: runtime('./server/routes/auth/sso.get'),
-    })
+    // Elkedai fork: a site with its own login (`elkedai.customAuth`) gets no OAuth routes and no login route handler,
+    // so a half-configured provider can never hand out sessions or leak its client secret in an error.
+    if (!customAuth) {
+      addServerHandler({
+        route: '/__nuxt_studio/auth/github',
+        handler: runtime('./server/routes/auth/github.get'),
+      })
+      addServerHandler({
+        route: '/__nuxt_studio/auth/google',
+        handler: runtime('./server/routes/auth/google.get'),
+      })
+      addServerHandler({
+        route: '/__nuxt_studio/auth/gitlab',
+        handler: runtime('./server/routes/auth/gitlab.get'),
+      })
+      addServerHandler({
+        route: '/__nuxt_studio/auth/sso',
+        handler: runtime('./server/routes/auth/sso.get'),
+      })
+    }
     addServerHandler({
       route: '/__nuxt_studio/auth/session',
       handler: runtime('./server/routes/auth/session.get'),
@@ -799,10 +814,12 @@ export default defineNuxtModule<ModuleOptions>({
       handler: runtime('./server/routes/auth/session.delete'),
     })
 
-    addServerHandler({
-      route: options.route as string,
-      handler: runtime('./server/routes/admin'),
-    })
+    if (!customAuth) {
+      addServerHandler({
+        route: options.route as string,
+        handler: runtime('./server/routes/admin'),
+      })
+    }
 
     addServerHandler({
       route: '/__nuxt_studio/meta',
