@@ -42,7 +42,12 @@ const showFileForm = computed(() => {
     <ShellCrumbRow>
       <ItemBreadcrumb />
       <!-- The folder actions would rename or delete the pages folder itself: not in the page tree. -->
-      <ItemActionsToolbar v-if="!showPageTree" />
+      <template
+        v-if="!showPageTree"
+        #actions
+      >
+        <ItemActionsToolbar />
+      </template>
     </ShellCrumbRow>
 
     <div class="flex-1 relative">

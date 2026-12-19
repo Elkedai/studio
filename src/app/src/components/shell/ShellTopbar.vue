@@ -10,7 +10,7 @@ import { useUserMenu } from '../../composables/useUserMenu'
 
 const { host, context } = useStudio()
 const { devMode, preferences, updatePreference } = useStudioState()
-const { navWidth, panelOpen, togglePanel, crumbTarget } = useShell()
+const { navWidth, panelOpen, togglePanel, crumbTarget, isResizingNav } = useShell()
 const { closeStudio } = useUserMenu()
 const { t } = useI18n()
 
@@ -26,6 +26,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
 <template>
   <header
     class="fixed top-0 right-0 h-14 flex items-center gap-2 pl-2 pr-3 bg-muted border-b border-default"
+    :class="{ 'motion-safe:transition-[left] motion-safe:duration-200 motion-safe:ease-[ease]': !isResizingNav }"
     :style="{ left: `${navWidth}px` }"
   >
     <UTooltip :text="panelLabel">
@@ -40,7 +41,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
       />
     </UTooltip>
 
-    <!-- Pages teleport their breadcrumb row (crumb + item actions) in here. -->
+    <!-- Pages teleport their breadcrumb in here; the item actions stay in the editor panel. -->
     <div
       :ref="setCrumbTarget"
       class="flex min-w-0 flex-1 items-center gap-2"

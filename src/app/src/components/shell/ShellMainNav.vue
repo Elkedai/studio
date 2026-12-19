@@ -6,7 +6,7 @@ import { useStudioState } from '../../composables/useStudioState'
 import { useElkedaiNav } from '../../composables/useElkedaiNav'
 import { useShell } from '../../composables/useShell'
 import { useUserMenu } from '../../composables/useUserMenu'
-import { isNavActionActive } from '../../utils/shell'
+import { isNavActionActive, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH } from '../../utils/shell'
 import type { ElkedaiNavAction } from '../../types'
 
 // Elkedai shell: main sidebar — site name, the studio.elkedai.nav groups, the account at the bottom.
@@ -14,7 +14,7 @@ import type { ElkedaiNavAction } from '../../types'
 const { host, context } = useStudio()
 const { devMode, preferences, updatePreference } = useStudioState()
 const { groups, open } = useElkedaiNav()
-const { navCollapsed, canExpandNav, navWidth, toggleNav } = useShell()
+const { navCollapsed, canExpandNav, navWidth, toggleNav, isResizingNav, startNavResize, setNavWidth } = useShell()
 const { user, userMenuItems } = useUserMenu()
 const route = useRoute()
 
@@ -37,14 +37,44 @@ function isActive(action?: ElkedaiNavAction) {
   return action ? isNavActionActive(action, current.value) : false
 }
 
+/** Keyboard resizing of the main nav (WAI-ARIA window splitter): arrows step, Home/End jump to the limits. */
+function onResizeKey(event: KeyboardEvent) {
+  const step = event.shiftKey ? 48 : 16
+  const next = { ArrowLeft: navWidth.value - step, ArrowRight: navWidth.value + step, Home: SHELL_NAV_MIN_WIDTH, End: SHELL_NAV_MAX_WIDTH }[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  setNavWidth(next)
+}
+
 const itemClass = 'flex items-center gap-2.5 w-full min-h-9 rounded-lg text-sm font-medium text-left text-default cursor-pointer hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>
   <div
-    class="fixed top-0 bottom-0 left-0 flex flex-col bg-muted border-r border-default"
+    class="fixed top-0 bottom-0 left-0 flex flex-col overflow-x-clip bg-muted border-r border-default"
+    :class="{ 'motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-[ease]': !isResizingNav }"
     :style="{ width: `${navWidth}px` }"
   >
+    <div
+      v-if="!navCollapsed"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Breedte hoofdmenu"
+      :aria-valuenow="navWidth"
+      :aria-valuemin="SHELL_NAV_MIN_WIDTH"
+      :aria-valuemax="SHELL_NAV_MAX_WIDTH"
+      tabindex="0"
+      title="Sleep om de breedte aan te passen, dubbelklik voor de standaardbreedte"
+      class="absolute top-0 bottom-0 right-0 z-10 w-2 cursor-col-resize touch-none group"
+      @pointerdown="startNavResize"
+      @dblclick="setNavWidth(SHELL_NAV_WIDTH)"
+      @keydown="onResizeKey"
+    >
+      <div
+        class="absolute inset-y-0 right-0 w-0.5 bg-transparent transition-colors duration-200 group-hover:bg-accented group-focus-visible:bg-primary"
+        :class="{ 'bg-primary!': isResizingNav }"
+      />
+    </div>
     <div
       class="flex items-center h-14 shrink-0 gap-2"
       :class="navCollapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-2'"

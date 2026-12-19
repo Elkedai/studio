@@ -43,7 +43,11 @@ function onEnter(el: Element, done: () => void) {
     element.style.opacity = '1'
   }, 10)
 
-  setTimeout(done, 300)
+  setTimeout(() => {
+    // Elkedai: drop the inline transition so the shell's class transition (left) applies afterwards.
+    element.style.transition = ''
+    done()
+  }, 300)
 }
 
 function onLeave(el: Element, done: () => void) {
@@ -71,6 +75,7 @@ function onLeave(el: Element, done: () => void) {
       v-if="open"
       v-show="!shell.enabled.value || shell.panelOpen.value"
       class="fixed top-0 bottom-0 left-0 border-r border-default flex flex-col max-w-full bg-default z-[-1]"
+      :class="{ 'motion-safe:transition-[left] motion-safe:duration-200 motion-safe:ease-[ease]': shell.enabled.value && !shell.isResizingNav.value }"
       :style="panelStyle"
     >
       <!-- This is needed for the Monaco editor to be able to position the portal correctly -->

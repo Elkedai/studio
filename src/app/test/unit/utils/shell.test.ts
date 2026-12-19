@@ -1,20 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { isNavActionActive, shellOffsets, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, SHELL_TOPBAR_HEIGHT } from '../../../src/utils/shell'
+import { clampNavWidth, isNavActionActive, shellOffsets, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, SHELL_TOPBAR_HEIGHT } from '../../../src/utils/shell'
 
 describe('shellOffsets', () => {
   it('main nav + open panel + top bar', () => {
-    expect(shellOffsets({ navCollapsed: false, panelOpen: true, panelWidth: 440 }))
-      .toEqual({ left: SHELL_NAV_WIDTH + 440, top: SHELL_TOPBAR_HEIGHT })
+    expect(shellOffsets({ navWidth: 280, panelOpen: true, panelWidth: 440 }))
+      .toEqual({ left: 280 + 440, top: SHELL_TOPBAR_HEIGHT })
   })
 
   it('icon rail instead of the main nav', () => {
-    expect(shellOffsets({ navCollapsed: true, panelOpen: true, panelWidth: 500 }))
+    expect(shellOffsets({ navWidth: SHELL_RAIL_WIDTH, panelOpen: true, panelWidth: 500 }))
       .toEqual({ left: SHELL_RAIL_WIDTH + 500, top: SHELL_TOPBAR_HEIGHT })
   })
 
   it('closed panel: only the main nav pushes the site', () => {
-    expect(shellOffsets({ navCollapsed: false, panelOpen: false, panelWidth: 440 }))
+    expect(shellOffsets({ navWidth: SHELL_NAV_WIDTH, panelOpen: false, panelWidth: 440 }))
       .toEqual({ left: SHELL_NAV_WIDTH, top: SHELL_TOPBAR_HEIGHT })
+  })
+})
+
+describe('clampNavWidth', () => {
+  it('keeps a width inside the main nav limits', () => {
+    expect(clampNavWidth(300)).toBe(300)
+    expect(clampNavWidth(50)).toBe(SHELL_NAV_MIN_WIDTH)
+    expect(clampNavWidth(2000)).toBe(SHELL_NAV_MAX_WIDTH)
+  })
+
+  it('falls back to the default for a broken stored value', () => {
+    expect(clampNavWidth(Number.NaN)).toBe(SHELL_NAV_WIDTH)
   })
 })
 

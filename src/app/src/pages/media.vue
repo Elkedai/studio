@@ -52,7 +52,9 @@ async function onFileDrop(event: DragEvent) {
   >
     <ShellCrumbRow>
       <ItemBreadcrumb />
-      <ItemActionsToolbar />
+      <template #actions>
+        <ItemActionsToolbar />
+      </template>
     </ShellCrumbRow>
 
     <div class="flex-1 relative">

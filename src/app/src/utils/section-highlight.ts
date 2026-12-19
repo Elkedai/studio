@@ -48,3 +48,15 @@ export function sectionLabel(node: SectionNode): string {
   }
   return NODE_LABELS[node.type.name] ?? 'Blok'
 }
+
+/** Studio overlays a click may land in while editing a block: its properties popover, menus, dialogs. */
+const KEEP_HIGHLIGHT_SELECTOR = '[data-reka-popper-content-wrapper], [role="menu"], [role="dialog"], [role="listbox"]'
+
+/**
+ * Whether a click (its composed path) keeps the section outline: inside the editor (the cursor then
+ * moves it) or inside a Studio popover/menu. Anywhere else, such as empty panel space or the site, clears it.
+ */
+export function keepsSectionHighlight(path: readonly unknown[], editorDom: unknown): boolean {
+  return path.some(node => node === editorDom
+    || (typeof (node as Element)?.matches === 'function' && (node as Element).matches(KEEP_HIGHLIGHT_SELECTOR)))
+}

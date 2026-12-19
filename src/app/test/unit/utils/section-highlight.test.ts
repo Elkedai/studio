@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionCount, sectionIndex, sectionLabel } from '../../../src/utils/section-highlight'
+import { keepsSectionHighlight, sectionCount, sectionIndex, sectionLabel } from '../../../src/utils/section-highlight'
 
 type TestNode = { type: { name: string }, attrs: Record<string, unknown>, childCount: number }
 
@@ -61,5 +61,23 @@ describe('sectionLabel', () => {
 
   it('falls back to Blok', () => {
     expect(sectionLabel(node('codeBlock'))).toBe('Blok')
+  })
+})
+
+describe('keepsSectionHighlight', () => {
+  const el = (selector?: string) => ({ matches: (s: string) => selector !== undefined && s.split(',').map(x => x.trim()).includes(selector) })
+  const editor = el()
+
+  it('keeps it for a click in the editor (the cursor moves the outline itself)', () => {
+    expect(keepsSectionHighlight([el(), editor, el()], editor)).toBe(true)
+  })
+
+  it('keeps it for a click in a Studio popover or menu (block properties)', () => {
+    expect(keepsSectionHighlight([el(), el('[data-reka-popper-content-wrapper]'), el()], editor)).toBe(true)
+    expect(keepsSectionHighlight([el('[role="menu"]')], editor)).toBe(true)
+  })
+
+  it('clears it for a click elsewhere: empty panel space, the top bar, the site', () => {
+    expect(keepsSectionHighlight([el(), el(), { notAnElement: true }], editor)).toBe(false)
   })
 })

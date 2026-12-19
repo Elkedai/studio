@@ -25,7 +25,7 @@ function position() {
     }
     resizeObserver!.disconnect()
     target = element
-    resizeObserver!.observe(element)
+    observeLayout(element)
   }
   overlay.style.display = ''
   const rect = target.getBoundingClientRect()
@@ -37,12 +37,16 @@ function position() {
 
 function createOverlay(color: string): HTMLDivElement {
   const box = document.createElement('div')
+  // Studio's own UI (panels, popovers) must stay above the outline: lift its element into a layer over it.
+  const studio = document.querySelector<HTMLElement>('nuxt-studio')
+  if (studio) Object.assign(studio.style, { position: 'relative', zIndex: '2147483001' })
   box.setAttribute('data-studio-highlight', '')
   box.setAttribute('aria-hidden', 'true')
   Object.assign(box.style, {
     position: 'absolute',
     pointerEvents: 'none',
-    outline: `2px solid ${color}`,
+    // Lighter and dashed so it reads as a guide, not part of the site; ~3.3:1 on white with the default colour.
+    outline: `2px dashed color-mix(in srgb, ${color} 55%, transparent)`,
     outlineOffset: '4px',
     borderRadius: '4px',
     zIndex: '2147483000',
@@ -61,6 +65,15 @@ function createOverlay(color: string): HTMLDivElement {
   })
   box.appendChild(label)
   return box
+}
+
+/**
+ * Follow the section's size, and the body's: when Studio's panels resize, the body margin moves the
+ * section without resizing it, but the body itself changes width.
+ */
+function observeLayout(element: Element) {
+  resizeObserver!.observe(element)
+  resizeObserver!.observe(document.body)
 }
 
 function scrollIntoViewIfHidden(element: Element) {
@@ -108,7 +121,7 @@ export function highlightSection(resolveWrapper: () => Element | null, index: nu
   if (target !== element) {
     resizeObserver!.disconnect()
     target = element
-    resizeObserver!.observe(element)
+    observeLayout(element)
     scrollIntoViewIfHidden(element)
   }
   position()

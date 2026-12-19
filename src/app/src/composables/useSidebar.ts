@@ -3,7 +3,8 @@ import { useLocalStorage } from '@vueuse/core'
 import { createSharedComposable } from './createSharedComposable'
 
 export const useSidebar = createSharedComposable(() => {
-  const MIN_WIDTH = 440
+  // Elkedai: narrower than upstream's 440 so the site gets more room.
+  const MIN_WIDTH = 300
   const MAX_WIDTH = 800
   const DEFAULT_WIDTH = 440
 

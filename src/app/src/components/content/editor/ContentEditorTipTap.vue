@@ -17,6 +17,7 @@ import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
 import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
+import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 
 const props = defineProps({
@@ -82,7 +83,11 @@ const tiptapJSON = ref<JSONContent>()
 
 // Elkedai: outline the site section of the block being edited (studio.elkedai.highlight).
 const sectionHighlight = useSectionHighlight()
-const editorExtensions = computed(() => sectionHighlight.enabled ? [...aiExtensions.value, sectionHighlight.extension] : aiExtensions.value)
+const editorExtensions = computed(() => [
+  ...aiExtensions.value,
+  DragHandleReset,
+  ...(sectionHighlight.enabled ? [sectionHighlight.extension] : []),
+])
 watch(() => props.draftItem.fsPath, fsPath => sectionHighlight.setFile(fsPath), { immediate: true })
 onBeforeUnmount(() => sectionHighlight.setFile(null))
 
