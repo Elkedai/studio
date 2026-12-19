@@ -20,7 +20,8 @@ function setCrumbTarget(el: unknown) {
 }
 
 const panelLabel = computed(() => panelOpen.value ? 'Bewerkpaneel verbergen' : 'Bewerkpaneel tonen')
-const syncLabel = computed(() => preferences.value.syncEditorAndRoute ? t('studio.tooltips.unlinkEditor') : t('studio.tooltips.linkEditor'))
+// Fixed name with aria-pressed for the state; the tooltip says whether it is on.
+const syncTooltip = computed(() => preferences.value.syncEditorAndRoute ? t('studio.tooltips.syncEditorOn') : t('studio.tooltips.syncEditorOff'))
 const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.tooltips.disableAICompletion') : t('studio.tooltips.enableAICompletion'))
 </script>
 
@@ -50,14 +51,13 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
 
     <div class="flex shrink-0 items-center gap-1">
       <ShellDeviceToggle class="mr-1" />
-      <UTooltip :text="syncLabel">
+      <UTooltip :text="syncTooltip">
         <UButton
-          icon="i-lucide-arrow-left-right"
+          :icon="preferences.syncEditorAndRoute ? 'i-lucide-link' : 'i-lucide-unlink'"
           variant="ghost"
           size="sm"
           :color="preferences.syncEditorAndRoute ? 'info' : 'neutral'"
-          :class="!preferences.syncEditorAndRoute && 'opacity-60'"
-          :aria-label="syncLabel"
+          :aria-label="t('studio.tooltips.syncEditor')"
           :aria-pressed="preferences.syncEditorAndRoute"
           @click="updatePreference('syncEditorAndRoute', !preferences.syncEditorAndRoute)"
         />
