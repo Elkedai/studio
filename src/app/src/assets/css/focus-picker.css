@@ -1,0 +1,116 @@
+/* Elkedai fork: focus point picker (components/form/FormFocusPicker.vue). Plain CSS: SFC styles do not reach Studio's shadow root. */
+.fp {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647; /* above the Studio sidebar */
+  overflow: hidden;
+  background: #3a3d40;
+}
+
+/* ---- Mosaic ---- */
+.fp__mosaic {
+  display: grid;
+  grid-template-columns: 65fr 21fr 21fr;
+  grid-template-rows: 66vh 22vh 22vh;
+  gap: 12px;
+  padding: 12px;
+  width: 112vw; /* last column runs off-screen, like a contact sheet */
+  height: 100%;
+}
+.fp__tile { overflow: hidden; background: #2c2f31; }
+.fp__tile img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- Panel ---- */
+.fp__panel {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  width: min(30rem, calc(100vw - 3rem));
+  max-height: calc(100vh - 3rem);
+  overflow: auto;
+  background: #fff;
+  color: #1a1a1a;
+  border-radius: 1rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+.fp__body { padding: 1.75rem 1.75rem 1rem; }
+.fp__title { margin: 0 0 0.5rem; font-size: 1.375rem; font-weight: 500; }
+.fp__intro { margin: 0 0 1.25rem; color: #4a4a4a; line-height: 1.5; }
+
+.fp__thumb {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.fp__thumb img { display: block; width: 100%; height: auto; pointer-events: none; }
+.fp__thumb:focus-visible { outline: 3px solid #b35c00; outline-offset: 3px; }
+
+.fp__circle, .fp__dot, .fp__handle { position: absolute; border-radius: 50%; }
+.fp__circle {
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+.fp__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  translate: -50% -50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+.fp__handle {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: #e8c547;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.45);
+  cursor: nwse-resize;
+}
+
+.fp__readout {
+  display: flex;
+  justify-content: center;
+  gap: 2.5rem;
+  margin: 2rem 0 1rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.0625rem;
+}
+
+.fp__slider { width: 100%; margin: 0 0 1.5rem; accent-color: #2563eb; }
+
+.fp__actions { display: flex; justify-content: center; gap: 0.75rem; }
+.fp__btn {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid #c4c8ce;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.fp__btn:hover { background: #f4f5f7; }
+.fp__btn--primary { background: #111827; border-color: #111827; color: #fff; } /* 17.7:1 */
+.fp__btn--primary:hover { background: #3730a3; }
+.fp__btn:focus-visible { outline: 3px solid #b35c00; outline-offset: 2px; }
+
+.fp__status { min-height: 1.5em; margin: 0.75rem 0 0; text-align: center; font-size: 0.9375rem; color: #4a4a4a; }
+
+.fp__footer {
+  margin: 0;
+  padding: 1rem 1.75rem;
+  background: #f4f5f7;
+  text-align: center;
+  font-size: 1.0625rem;
+}
+
+
+.fp__error { margin: 0 0 1rem; color: #a3141c; }
+
+@media (max-width: 40rem) {
+  .fp__panel { top: auto; bottom: 1rem; left: 1rem; width: calc(100vw - 2rem); max-height: 75vh; }
+}

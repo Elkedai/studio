@@ -307,3 +307,24 @@ export const getUpdatedTreeItem = (original: FormTree, updated: FormTree): FormI
 
   return null
 }
+
+function findFormItemById(form: FormTree, id: string): FormItem | undefined {
+  for (const item of Object.values(form)) {
+    if (item.id === id) return item
+    const found = item.children ? findFormItemById(item.children, id) : undefined
+    if (found) return found
+  }
+  return undefined
+}
+
+/**
+ * Elkedai fork: the image field that a focus point field belongs to, by name: `<name><suffix>` (e.g. imageFocus)
+ * belongs to `<name>` (image). Undefined when the field is no text field or has no such image field next to it.
+ */
+export function focusImageItem(form: FormTree, formItem: FormItem, suffix: string): FormItem | undefined {
+  if (formItem.type !== 'string' || !suffix) return undefined
+  const name = formItem.id.split('/').pop() ?? ''
+  if (name.length <= suffix.length || !name.endsWith(suffix)) return undefined
+  const image = findFormItemById(form, formItem.id.slice(0, -suffix.length))
+  return image && (image.type === 'media' || image.type === 'string') ? image : undefined
+}

@@ -25,6 +25,8 @@ export interface ElkedaiOptions {
   tabs?: boolean
   /** Grouped navigation on the Content start screen, instead of the folder/file lists. */
   nav?: ElkedaiNavGroup[]
+  /** Focus point picker under `<name><suffix>` text fields next to an image field `<name>`; suffix default `Focus`. */
+  focusPoint?: boolean | { suffix?: string }
   /** Statamic-style page tree in the `pages` folder (nesting sets the URL). */
   pageTree?: ElkedaiPageTreeOptions
 }

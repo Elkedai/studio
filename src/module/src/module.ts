@@ -173,6 +173,11 @@ export interface ElkedaiOptions {
    * `redirectsFile`: data file with `redirects: [{ from, to }]` for the 301s of changed URLs (default `redirects.yml`).
    */
   pageTree?: { lockedPages?: string[], redirectsFile?: string }
+  /**
+   * "Focuspunt kiezen" picker under `<name><suffix>` text fields that sit next to an image field `<name>`
+   * (e.g. image + imageFocus). Stores "x% y%" or "x% y% zoom". Suffix default `Focus`.
+   */
+  focusPoint?: boolean | { suffix?: string }
 }
 
 export interface ElkedaiNavItem {

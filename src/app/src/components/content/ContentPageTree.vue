@@ -26,4 +26,3 @@ onBeforeUnmount(stop)
   <!-- Styles: assets/css/page-tree.css (only main.css reaches Studio's shadow root). -->
   <div ref="container" />
 </template>
-

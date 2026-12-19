@@ -1,7 +1,7 @@
 import type { FormItem, FormTree } from '../../../src/types/form'
 import type { Draft07 } from '@nuxt/content'
 import { expect, test, it, describe } from 'vitest'
-import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun } from '../../../src/utils/form'
+import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun, focusImageItem } from '../../../src/utils/form'
 import { farnabazFormTree, larbishFormTree } from '../../mocks/form'
 import { postsSchema } from '../../mocks/schema'
 
@@ -1104,5 +1104,30 @@ describe('arrayItemNoun', () => {
   it('falls back to the list label, then to the item title', () => {
     expect(arrayItemNoun(item(), 'Gebruikers')).toBe('gebruikers')
     expect(arrayItemNoun(item(), '')).toBe('items')
+  })
+})
+
+describe('focusImageItem', () => {
+  const image: FormItem = { id: '#hero/image', key: 'image', type: 'media', title: 'Image', value: '/img/a.jpg' }
+  const focus: FormItem = { id: '#hero/imageFocus', key: 'imageFocus', type: 'string', title: 'Image Focus', value: '' }
+  const title: FormItem = { id: '#hero/title', key: 'title', type: 'string', title: 'Title' }
+  const form: FormTree = { hero: { id: '#hero', type: 'object', title: 'Hero', children: { image, imageFocus: focus, title } } }
+
+  it('finds the image field that a <name>Focus field belongs to', () => {
+    expect(focusImageItem(form, focus, 'Focus')).toEqual(image)
+  })
+
+  it('ignores fields without the suffix', () => {
+    expect(focusImageItem(form, title, 'Focus')).toBeUndefined()
+  })
+
+  it('ignores a focus field without an image field next to it', () => {
+    const lonely: FormItem = { id: '#hero/coverFocus', key: 'coverFocus', type: 'string', title: 'Cover Focus' }
+    expect(focusImageItem(form, lonely, 'Focus')).toBeUndefined()
+  })
+
+  it('ignores a field that is only the suffix, or not a text field', () => {
+    expect(focusImageItem(form, { id: '#hero/Focus', key: 'Focus', type: 'string', title: 'Focus' }, 'Focus')).toBeUndefined()
+    expect(focusImageItem(form, { ...focus, type: 'number' }, 'Focus')).toBeUndefined()
   })
 })
