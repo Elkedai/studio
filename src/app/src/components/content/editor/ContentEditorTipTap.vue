@@ -17,6 +17,7 @@ import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
 import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
+import { nodeReference } from '../../../utils/tiptap/drag-handle-reference'
 import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 
@@ -42,6 +43,9 @@ const {
   dragHandleItems,
   setSelectedNode,
 } = useTiptapEditor()
+
+// Elkedai: the node the drag handle is on (set before TipTap positions the handle), see nodeReference.
+const dragHandle: { pos: number | null } = { pos: null }
 
 const nestedDragHandle: NestedOptions = {
   // Default edge detection makes handles unreachable for D&D.
@@ -219,6 +223,8 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         :nested="nestedDragHandle"
         :options="{ strategy: 'fixed' }"
         class="fixed!"
+        :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
+        @hover="dragHandle.pos = $event.pos"
         @node-change="setSelectedNode"
       >
         <UDropdownMenu
