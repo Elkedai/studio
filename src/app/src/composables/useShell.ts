@@ -3,7 +3,7 @@ import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { createSharedComposable } from './createSharedComposable'
 import { useStudio } from './useStudio'
 import { useSidebar } from './useSidebar'
-import { clampNavWidth, shellOffsets, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, type ShellDevice } from '../utils/shell'
+import { clampNavWidth, shellOffsets, SHELL_NAV_WIDTH, SHELL_RAIL_WIDTH, type ShellDevice, type ShellOrientation } from '../utils/shell'
 
 // Elkedai: app shell (studio.elkedai.shell). Main sidebar + top bar + the editor panel, from 768px wide.
 
@@ -51,6 +51,7 @@ export const useShell = createSharedComposable(() => {
 
   /** Device preview: the current page in an iframe at a device width (off: the site as is). */
   const device = ref<ShellDevice>('off')
+  const orientation = ref<ShellOrientation>('portrait')
   /** Path of the page the site shows, followed into the preview iframe. */
   const previewPath = ref(window.location.pathname + window.location.search)
   host.on.routeChange((to) => {
@@ -78,6 +79,7 @@ export const useShell = createSharedComposable(() => {
     panelOpen,
     crumbTarget,
     device,
+    orientation,
     previewPath,
     toggleNav: () => { navCollapsedPreference.value = !navCollapsedPreference.value },
     togglePanel: () => { panelOpen.value = !panelOpen.value },

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { useShell } from '../../composables/useShell'
 import { useSidebar } from '../../composables/useSidebar'
+import { useStudio } from '../../composables/useStudio'
 import { deviceLayout, SHELL_DEVICES, SHELL_TOPBAR_HEIGHT } from '../../utils/shell'
 
 // Elkedai shell: device preview. Covers the site area with the current page in an iframe at the device's viewport
@@ -10,8 +11,16 @@ import { deviceLayout, SHELL_DEVICES, SHELL_TOPBAR_HEIGHT } from '../../utils/sh
 // and status bar, a tablet, or a Safari-like browser window. In dev mode content edits reach the iframe through
 // Nuxt Content's live reload; Studio itself does not start inside the iframe (see utils/frame.ts in the module).
 
-const { device, previewPath, navWidth, panelOpen } = useShell()
+const { device, orientation, previewPath, navWidth, panelOpen } = useShell()
 const { sidebarWidth } = useSidebar()
+const { host } = useStudio()
+
+// Closing the preview puts the site back in view: outline the section there again.
+watch(device, async (next) => {
+  if (next !== 'off') return
+  await nextTick()
+  host.ui.refreshSectionHighlight()
+})
 const { width: windowWidth, height: windowHeight } = useWindowSize()
 
 /** iPhone status bar (time, signal, battery) above the page, in the phone's own CSS pixels. */
@@ -22,11 +31,40 @@ const area = computed(() => ({
   width: Math.max(0, windowWidth.value - areaLeft.value),
   height: Math.max(0, windowHeight.value - SHELL_TOPBAR_HEIGHT),
 }))
-const layout = computed(() => deviceLayout(area.value, device.value))
+const layout = computed(() => deviceLayout(area.value, device.value, orientation.value))
+const landscape = computed(() => orientation.value === 'landscape' && device.value !== 'desktop')
 const spec = computed(() => device.value === 'off' ? null : SHELL_DEVICES[device.value])
 const label = computed(() => ({ off: '', desktop: 'desktop', tablet: 'tablet', mobile: 'mobiel' })[device.value])
-const statusBar = computed(() => device.value === 'mobile' ? STATUS_BAR : 0)
+// Like on an iPhone, the status bar is gone in landscape.
+const statusBar = computed(() => device.value === 'mobile' && !landscape.value ? STATUS_BAR : 0)
+// In landscape Safari keeps the strip with the Dynamic Island free, on both sides.
+const sideInset = computed(() => device.value === 'mobile' && landscape.value ? STATUS_BAR - 6 : 0)
 const address = computed(() => `${window.location.host}${previewPath.value === '/' ? '' : previewPath.value}`)
+
+/** Edge buttons: portrait position along an edge, mapped to the turned edge in landscape. */
+type Edge = 'left' | 'right' | 'top' | 'bottom'
+const TURNED: Record<Edge, Edge> = { left: 'bottom', right: 'top', top: 'left', bottom: 'right' }
+const EDGE_CLASS: Record<Edge, string> = {
+  left: '-left-[3px] w-[3px] rounded-l-sm bg-gradient-to-l',
+  right: '-right-[3px] w-[3px] rounded-r-sm bg-gradient-to-r',
+  top: '-top-[3px] h-[3px] rounded-t-sm bg-gradient-to-t',
+  bottom: '-bottom-[3px] h-[3px] rounded-b-sm bg-gradient-to-b',
+}
+const buttons = computed(() => {
+  const portrait: { edge: Edge, at: number, size: number }[] = device.value === 'mobile'
+    ? [{ edge: 'left', at: 17, size: 4 }, { edge: 'left', at: 24, size: 8 }, { edge: 'left', at: 34, size: 8 }, { edge: 'right', at: 27, size: 11 }]
+    : [{ edge: 'top', at: 84, size: 7 }, { edge: 'right', at: 8, size: 5 }, { edge: 'right', at: 14, size: 5 }]
+  return portrait.map(({ edge, at, size }) => {
+    // Turning anticlockwise: a point along the top edge (from the left) ends up on the left edge, from the bottom.
+    const side = landscape.value ? TURNED[edge] : edge
+    const along = landscape.value && edge === 'top' ? 100 - at - size : at
+    const vertical = side === 'left' || side === 'right'
+    return {
+      class: EDGE_CLASS[side],
+      style: vertical ? { top: `${along}%`, height: `${size}%` } : { left: `${along}%`, width: `${size}%` },
+    }
+  })
+})
 
 const px = (value: number) => `${value}px`
 /** Body radius shrinks with the device so a small preview keeps its shape. */
@@ -66,9 +104,11 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
       <div class="relative flex-1 overflow-hidden">
         <iframe
           :src="previewPath"
+          data-studio-preview
           :title="`Voorbeeld van de pagina op ${label}`"
           class="absolute top-0 left-0 block border-0 origin-top-left"
           :style="{ width: px(layout.viewport.width), height: px(layout.viewport.height), transform: `scale(${layout.scale})` }"
+          @load="host.ui.refreshSectionHighlight()"
         />
       </div>
     </div>
@@ -79,33 +119,15 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
       class="absolute p-[3px] bg-[linear-gradient(145deg,#5b5b60,#2c2c2e_35%,#1c1c1e_65%,#48484c)] shadow-[0_30px_70px_-20px_rgb(0_0_0/0.45),0_10px_24px_-10px_rgb(0_0_0/0.3)]"
       :style="{ left: px(layout.frame.left), top: px(layout.frame.top), width: px(layout.frame.width), height: px(layout.frame.height), borderRadius: radius(spec.radius) }"
     >
-      <!-- Side buttons (decorative). -->
-      <template v-if="device === 'mobile'">
-        <span
-          v-for="button in [{ top: 17, height: 4 }, { top: 24, height: 8 }, { top: 34, height: 8 }]"
-          :key="button.top"
-          class="absolute -left-[3px] w-[3px] rounded-l-sm bg-[linear-gradient(90deg,#3a3a3c,#5b5b60)]"
-          :style="{ top: `${button.top}%`, height: `${button.height}%` }"
-          aria-hidden="true"
-        />
-        <span
-          class="absolute -right-[3px] top-[27%] h-[11%] w-[3px] rounded-r-sm bg-[linear-gradient(90deg,#5b5b60,#3a3a3c)]"
-          aria-hidden="true"
-        />
-      </template>
-      <template v-else>
-        <span
-          class="absolute -top-[3px] right-[9%] h-[3px] w-[7%] rounded-t-sm bg-[linear-gradient(#5b5b60,#3a3a3c)]"
-          aria-hidden="true"
-        />
-        <span
-          v-for="top in [8, 14]"
-          :key="top"
-          class="absolute -right-[3px] h-[5%] w-[3px] rounded-r-sm bg-[linear-gradient(90deg,#5b5b60,#3a3a3c)]"
-          :style="{ top: `${top}%` }"
-          aria-hidden="true"
-        />
-      </template>
+      <!-- Side buttons (decorative); in landscape the device is turned a quarter anticlockwise. -->
+      <span
+        v-for="(button, i) in buttons"
+        :key="i"
+        class="absolute from-[#5b5b60] to-[#3a3a3c]"
+        :class="button.class"
+        :style="button.style"
+        aria-hidden="true"
+      />
 
       <div
         class="relative size-full bg-black"
@@ -114,14 +136,22 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
         <!-- Tablet: front camera in the top bezel. -->
         <span
           v-if="device === 'tablet'"
-          class="absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-[#1c1c2a] ring-1 ring-white/10"
-          :style="{ top: px((spec.bezel - 3) / 2 - 3) }"
+          class="absolute size-1.5 rounded-full bg-[#1c1c2a] ring-1 ring-white/10"
+          :class="landscape ? 'top-1/2 -translate-y-1/2' : 'left-1/2 -translate-x-1/2'"
+          :style="landscape ? { left: px((spec.bezel - 3) / 2 - 3) } : { top: px((spec.bezel - 3) / 2 - 3) }"
           aria-hidden="true"
         />
         <div
           class="relative size-full overflow-hidden bg-white"
           :style="{ borderRadius: radius(spec.screenRadius) }"
         >
+          <!-- Phone in landscape: Dynamic Island on the left, over the page. -->
+          <span
+            v-if="device === 'mobile' && landscape"
+            class="absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black"
+            :style="{ left: px(11 * layout.scale), width: px(35 * layout.scale), height: px(124 * layout.scale) }"
+            aria-hidden="true"
+          />
           <!-- Phone: status bar with Dynamic Island, the page starts below it. -->
           <div
             v-if="statusBar"
@@ -174,14 +204,17 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
           </div>
           <iframe
             :src="previewPath"
+            data-studio-preview
             :title="`Voorbeeld van de pagina op ${label}`"
-            class="absolute left-0 block border-0 origin-top-left"
+            class="absolute block border-0 origin-top-left"
             :style="{
               top: px(statusBar * layout.scale),
-              width: px(layout.viewport.width),
+              left: px(sideInset * layout.scale),
+              width: px(layout.viewport.width - 2 * sideInset),
               height: px(layout.viewport.height - statusBar),
               transform: `scale(${layout.scale})`,
             }"
+            @load="host.ui.refreshSectionHighlight()"
           />
         </div>
       </div>

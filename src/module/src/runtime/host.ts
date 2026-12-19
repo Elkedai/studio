@@ -6,6 +6,7 @@ import { getCollectionByFilePath, generateIdFromFsPath, generateRecordDeletion, 
 import { applyCollectionSchema, isDocumentMatchingContent, documentFromContent, contentFromDocument, areDocumentsEqual, pickReservedKeysFromDocument, cleanDataKeys, sanitizeDocumentTree, markdownRootFromComarkTree, isComarkTree, ensureComarkBody } from './utils/document'
 import { getHostStyles, getSidebarWidth, adjustFixedElements } from './utils/sidebar'
 import { highlightSection, clearSectionHighlight } from './utils/section-highlight'
+import { previewDocument } from './utils/preview-document'
 import type { StudioHost, StudioUser, DatabaseItem, MediaItem, Repository } from 'nuxt-studio/app'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 // @ts-expect-error queryCollection is not defined in .nuxt/imports.d.ts
@@ -73,6 +74,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
 
   const studioConfig = useRuntimeConfig().public.studio
   let shellOffsets: { left: number, top: number } | null = null
+  let lastHighlight: [string, number, number, string] | null = null
   const aiConfig = studioConfig.ai
   const mediaConfig = studioConfig.media
 
@@ -173,20 +175,30 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         host.ui.updateStyles()
       },
       // Elkedai: outline the site section of the block being edited (studio.elkedai.highlight).
+      // In the device preview the outline goes on the page in its iframe.
       highlightSection: (fsPath: string, index: number, count: number, label: string) => {
+        lastHighlight = [fsPath, index, count, label]
         const collectionInfo = getCollectionByFilePath(fsPath, useContentCollections())
         if (!collectionInfo) {
           clearSectionHighlight()
           return
         }
         const id = generateIdFromFsPath(fsPath, collectionInfo)
-        const resolveWrapper = () => Array.from(document.querySelectorAll('[data-content-id]'))
+        const target = previewDocument()
+        const resolveWrapper = () => Array.from(target.querySelectorAll('[data-content-id]'))
           .find(el => el.getAttribute('data-content-id') === id) ?? null
         const brand = studioConfig.elkedai?.brandColor
         const color = typeof brand === 'string' && CSS.supports('color', brand) ? brand : '#111827'
-        highlightSection(resolveWrapper, index, count, label, color)
+        highlightSection(resolveWrapper, index, count, label, color, target)
       },
-      clearSectionHighlight: () => clearSectionHighlight(),
+      clearSectionHighlight: () => {
+        lastHighlight = null
+        clearSectionHighlight()
+      },
+      // The site moved to another document (device preview opened, closed or loaded a page): outline again there.
+      refreshSectionHighlight: () => {
+        if (lastHighlight) host.ui.highlightSection(...lastHighlight)
+      },
       // Elkedai shell: offsets of the site (main nav + panel, top bar), or null for the plain sidebar.
       setShellOffsets: (offsets: { left: number, top: number } | null) => {
         shellOffsets = offsets

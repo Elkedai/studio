@@ -485,3 +485,9 @@ summary:focus-visible,
   outline: 2px solid var(--ui-primary) !important;
   outline-offset: 2px !important;
 }
+
+/* Floating layers (tooltips, menus, popovers) come with z-index: auto; keep them above the app shell's
+ * device preview (z-index 5), which covers the site area right below the top bar. */
+[data-reka-popper-content-wrapper] {
+  z-index: 50 !important;
+}

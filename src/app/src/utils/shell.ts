@@ -36,6 +36,8 @@ export function isNavActionActive(action: ElkedaiNavAction, current: { route: st
 
 /** Device preview: the page in an iframe at a device width, inside a simple device frame. */
 export type ShellDevice = 'off' | 'desktop' | 'tablet' | 'mobile'
+/** Phones and tablets can be turned on their side; desktop ignores it. */
+export type ShellOrientation = 'portrait' | 'landscape'
 
 interface DeviceSpec {
   /** Viewport of the page in CSS pixels; desktop has no fixed height (it fills the area). */
@@ -70,9 +72,17 @@ export interface DeviceLayout {
 }
 
 /** Frame, screen and page viewport for a device in the site area (right of the panel, below the top bar). */
-export function deviceLayout(area: { width: number, height: number }, device: ShellDevice): DeviceLayout | null {
+export function deviceLayout(
+  area: { width: number, height: number },
+  device: ShellDevice,
+  orientation: ShellOrientation = 'portrait',
+): DeviceLayout | null {
   if (device === 'off') return null
-  const { width, height, bezel, bar } = SHELL_DEVICES[device]
+  const spec = SHELL_DEVICES[device]
+  const { bezel, bar } = spec
+  const turned = orientation === 'landscape' && spec.height !== undefined
+  const width = turned ? spec.height! : spec.width
+  const height = turned ? spec.width : spec.height
   const roomWidth = Math.max(0, area.width - 2 * SHELL_DEVICE_MARGIN - 2 * bezel)
   const roomHeight = Math.max(0, area.height - 2 * SHELL_DEVICE_MARGIN - 2 * bezel - bar)
   // Phones and tablets keep their shape (scaled as a whole); desktop fits the width and fills the height.

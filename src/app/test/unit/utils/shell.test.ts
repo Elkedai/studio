@@ -80,6 +80,17 @@ describe('deviceLayout', () => {
     expect(layout.viewport).toEqual({ width: 1280, height: 1440 })
   })
 
+  it('turns a phone on its side in landscape', () => {
+    const layout = deviceLayout({ width: 1200, height: 1000 }, 'mobile', 'landscape')!
+    expect(layout.scale).toBe(1)
+    expect(layout.frame).toEqual({ left: 166, top: 293, width: 868, height: 414 })
+    expect(layout.viewport).toEqual({ width: 844, height: 390 })
+  })
+
+  it('keeps a desktop window as it is in landscape', () => {
+    expect(deviceLayout(area, 'desktop', 'landscape')).toEqual(deviceLayout(area, 'desktop'))
+  })
+
   it('never makes the screen narrower than nothing', () => {
     const layout = deviceLayout({ ...area, width: 20 }, 'tablet')!
     expect(layout.screen.width).toBe(0)
