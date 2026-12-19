@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ShellCrumbRow from '../components/shell/ShellCrumbRow.vue'
 import { computed, ref } from 'vue'
 import { useStudio } from '../composables/useStudio'
 import { StudioItemActionId, StudioFeature } from '../types'
@@ -49,10 +50,10 @@ async function onFileDrop(event: DragEvent) {
     @drop.prevent.stop="onFileDrop"
     @dragover.prevent.stop
   >
-    <div class="flex items-center justify-between gap-2 px-4 py-1 border-b-[0.5px] border-default bg-muted/70">
+    <ShellCrumbRow>
       <ItemBreadcrumb />
       <ItemActionsToolbar />
-    </div>
+    </ShellCrumbRow>
 
     <div class="flex-1 relative">
       <div

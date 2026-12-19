@@ -27,6 +27,11 @@ export function useElkedaiNav() {
       console.warn('[studio] nav target not found:', action)
       return
     }
+    // From Media (main nav of the Elkedai shell): switch back to Content first.
+    if (router.currentRoute.value.name !== StudioFeature.Content) {
+      await router.push({ name: StudioFeature.Content })
+      setLocation(StudioFeature.Content, target.fsPath)
+    }
     await documentTree.select(target)
   }
 

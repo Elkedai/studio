@@ -33,6 +33,11 @@ export interface ElkedaiOptions {
   highlight?: boolean
   /** Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Keep 4.5:1 contrast with white. */
   brandColor?: string
+  /**
+   * App shell: main sidebar (site name, `nav`, account), a top bar (breadcrumb, publish) and the editor
+   * panel next to the site. From 768px wide. `title`: site name, or read from a data file field.
+   */
+  shell?: boolean | { title?: string | { file: string, field: string } }
 }
 
 export interface ElkedaiPageTreeOptions {

@@ -72,6 +72,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
   }
 
   const studioConfig = useRuntimeConfig().public.studio
+  let shellOffsets: { left: number, top: number } | null = null
   const aiConfig = studioConfig.ai
   const mediaConfig = studioConfig.media
 
@@ -186,8 +187,13 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         highlightSection(resolveWrapper, index, count, label, color)
       },
       clearSectionHighlight: () => clearSectionHighlight(),
+      // Elkedai shell: offsets of the site (main nav + panel, top bar), or null for the plain sidebar.
+      setShellOffsets: (offsets: { left: number, top: number } | null) => {
+        shellOffsets = offsets
+        host.ui.updateStyles()
+      },
       updateStyles: () => {
-        const hostStyles = getHostStyles()
+        const hostStyles = getHostStyles(shellOffsets)
         const styles: string = Object.keys(hostStyles).map((selector) => {
           const styleText = Object.entries(hostStyles[selector]!).map(([key, value]) => `${kebabCase(key)}: ${value}`).join(';')
           return `${selector} { ${styleText} }`
@@ -202,7 +208,10 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         styleElement.textContent = styles
 
         const isSidebarExpanded = document.body.hasAttribute('data-expand-sidebar')
-        adjustFixedElements(isSidebarExpanded ? getSidebarWidth() : 0)
+        adjustFixedElements(
+          isSidebarExpanded ? (shellOffsets?.left ?? getSidebarWidth()) : 0,
+          isSidebarExpanded ? (shellOffsets?.top ?? 0) : 0,
+        )
       },
     },
     repository,

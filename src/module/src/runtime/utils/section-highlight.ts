@@ -64,11 +64,14 @@ function createOverlay(color: string): HTMLDivElement {
 }
 
 function scrollIntoViewIfHidden(element: Element) {
+  // Studio's top bar (Elkedai shell) covers the top of the viewport by the body's top margin.
+  const topOffset = Number.parseFloat(window.getComputedStyle(document.body).marginTop) || 0
   const rect = element.getBoundingClientRect()
-  const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
-  if (visible >= Math.min(rect.height, window.innerHeight) / 2) return
+  const viewTop = topOffset + 36 // room for the label above the outline
+  const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, viewTop)
+  if (rect.top >= viewTop && visible >= Math.min(rect.height, window.innerHeight - viewTop) / 2) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  element.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  window.scrollTo({ top: Math.max(rect.top + window.scrollY - viewTop - 8, 0), behavior: reduce ? 'auto' : 'smooth' })
 }
 
 function schedulePosition() {

@@ -1,0 +1,169 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { useStudio } from '../../composables/useStudio'
+import { useStudioState } from '../../composables/useStudioState'
+import { useElkedaiNav } from '../../composables/useElkedaiNav'
+import { useShell } from '../../composables/useShell'
+import { useUserMenu } from '../../composables/useUserMenu'
+import { isNavActionActive } from '../../utils/shell'
+import type { ElkedaiNavAction } from '../../types'
+
+// Elkedai shell: main sidebar — site name, the studio.elkedai.nav groups, the account at the bottom.
+
+const { host, context } = useStudio()
+const { devMode, preferences, updatePreference } = useStudioState()
+const { groups, open } = useElkedaiNav()
+const { navCollapsed, canExpandNav, navWidth, toggleNav } = useShell()
+const { user, userMenuItems } = useUserMenu()
+const route = useRoute()
+
+const shellOption = host.meta.elkedai?.shell
+const title = ref(typeof shellOption === 'object' && typeof shellOption.title === 'string' ? shellOption.title : window.location.hostname)
+
+onMounted(async () => {
+  const option = typeof shellOption === 'object' ? shellOption.title : undefined
+  if (!option || typeof option === 'string') return
+  const data = await host.document.db.get(option.file).catch(() => undefined) as Record<string, unknown> | undefined
+  if (typeof data?.[option.field] === 'string') title.value = data[option.field] as string
+})
+
+const current = computed(() => ({
+  route: String(route.name ?? ''),
+  fsPath: context.activeTree.value.currentItem.value.fsPath,
+}))
+
+function isActive(action?: ElkedaiNavAction) {
+  return action ? isNavActionActive(action, current.value) : false
+}
+
+const itemClass = 'flex items-center gap-2.5 w-full min-h-9 rounded-lg text-sm font-medium text-left text-default cursor-pointer hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+</script>
+
+<template>
+  <div
+    class="fixed top-0 bottom-0 left-0 flex flex-col bg-muted border-r border-default"
+    :style="{ width: `${navWidth}px` }"
+  >
+    <div
+      class="flex items-center h-14 shrink-0 gap-2"
+      :class="navCollapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-2'"
+    >
+      <span
+        v-if="!navCollapsed"
+        class="truncate text-[15px] font-semibold text-highlighted"
+      >{{ title }}</span>
+      <UTooltip
+        v-if="canExpandNav"
+        :text="navCollapsed ? 'Menu uitklappen' : 'Menu inklappen'"
+      >
+        <UButton
+          :icon="navCollapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :aria-label="navCollapsed ? 'Menu uitklappen' : 'Menu inklappen'"
+          :aria-expanded="!navCollapsed"
+          @click="toggleNav"
+        />
+      </UTooltip>
+    </div>
+
+    <nav
+      class="flex-1 overflow-y-auto px-2 pb-4"
+      aria-label="Hoofdmenu Studio"
+    >
+      <template
+        v-for="group in groups"
+        :key="group.label"
+      >
+        <h2
+          v-if="!navCollapsed"
+          class="mt-4 first:mt-1 mb-1 px-2 text-[11px] leading-4 font-semibold tracking-[0.08em] uppercase text-muted"
+        >
+          {{ group.label }}
+        </h2>
+        <hr
+          v-else
+          class="my-2 mx-2 border-default first:hidden"
+        >
+        <ul>
+          <template
+            v-for="item in group.items"
+            :key="item.label"
+          >
+            <li
+              v-for="entry in (item.children?.length ? item.children.map(child => ({ ...child, icon: child.icon ?? item.icon, parent: item.label })) : [{ ...item, parent: undefined }])"
+              :key="entry.label"
+            >
+              <UTooltip
+                :text="entry.parent ? `${entry.parent}: ${entry.label}` : entry.label"
+                :disabled="!navCollapsed"
+                :content="{ side: 'right' }"
+              >
+                <button
+                  type="button"
+                  :class="[itemClass, navCollapsed ? 'justify-center px-0' : 'px-2.5', isActive(entry.action) && 'bg-accented text-highlighted font-semibold']"
+                  :aria-current="isActive(entry.action) ? 'page' : undefined"
+                  :aria-label="navCollapsed ? (entry.parent ? `${entry.parent}: ${entry.label}` : entry.label) : undefined"
+                  @click="entry.action && open(entry.action)"
+                >
+                  <UIcon
+                    v-if="entry.icon"
+                    :name="entry.icon"
+                    class="size-[18px] shrink-0 text-muted"
+                  />
+                  <span v-if="!navCollapsed">{{ entry.label }}</span>
+                </button>
+              </UTooltip>
+            </li>
+          </template>
+        </ul>
+      </template>
+    </nav>
+
+    <div
+      class="shrink-0 border-t border-default p-2"
+      :class="navCollapsed && 'flex justify-center'"
+    >
+      <span
+        v-if="devMode && !navCollapsed"
+        class="block px-2 py-1.5 text-xs text-muted"
+      >
+        {{ $t('studio.footer.localFilesystem') }}
+      </span>
+      <UDropdownMenu
+        v-else-if="!devMode"
+        :portal="false"
+        :items="userMenuItems"
+        :content="{ side: 'top', align: 'start' }"
+      >
+        <template #debug-mode>
+          <div
+            class="w-full"
+            @click.stop
+          >
+            <USwitch
+              :model-value="preferences.debug"
+              :label="$t('studio.footer.debugMode')"
+              size="xs"
+              :ui="{ root: 'w-full flex-row-reverse justify-between', wrapper: 'ms-0' }"
+              @update:model-value="updatePreference('debug', $event)"
+            />
+          </div>
+        </template>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          :avatar="{ src: user?.avatar, alt: user?.name, size: 'sm' }"
+          class="w-full px-2 py-1.5 font-medium"
+          :class="navCollapsed && 'justify-center'"
+          :label="navCollapsed ? undefined : user?.name"
+          :aria-label="navCollapsed ? user?.name : undefined"
+          trailing-icon="i-lucide-chevrons-up-down"
+          :ui="{ trailingIcon: navCollapsed ? 'hidden' : 'ms-auto size-4 text-muted' }"
+        />
+      </UDropdownMenu>
+    </div>
+  </div>
+</template>

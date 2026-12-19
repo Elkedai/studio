@@ -3,49 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStudio } from '../composables/useStudio'
 import { useStudioState } from '../composables/useStudioState'
-import type { DropdownMenuItem } from '@nuxt/ui/runtime/components/DropdownMenu.vue.d.ts'
+import { useUserMenu } from '../composables/useUserMenu'
 
-const { ui, host, gitProvider } = useStudio()
-const { devMode, preferences, updatePreference, unsetActiveLocation } = useStudioState()
-const user = host.user.get()
+const { host } = useStudio()
+const { devMode, preferences, updatePreference } = useStudioState()
 const { t } = useI18n()
-
-// const showTechnicalMode = computed({
-//   get: () => preferences.value.showTechnicalMode,
-//   set: (value) => {
-//     updatePreference('showTechnicalMode', value)
-//   },
-// })
-
-const repositoryUrl = computed(() => gitProvider.api.getBranchUrl())
-const userMenuItems = computed(() => [
-  repositoryUrl.value
-    ? [
-        // [{
-        //   slot: 'view-mode' as const,
-        // }
-        {
-          label: `${host.repository.owner}/${host.repository.repo}#${host.repository.branch}`,
-          icon: gitProvider.icon,
-          to: repositoryUrl.value,
-          target: '_blank',
-        },
-      ]
-    : undefined,
-  [{
-    slot: 'debug-mode' as const,
-  }],
-  [{
-    label: t('studio.buttons.signOut'),
-    icon: 'i-lucide-log-out',
-    onClick: () => {
-      fetch('/__nuxt_studio/auth/session', { method: 'delete' }).then(() => {
-        host.app.unregisterServiceWorker()
-        window.location.reload()
-      })
-    },
-  }],
-].filter(Boolean) as DropdownMenuItem[][])
+const { user, userMenuItems, closeStudio } = useUserMenu()
 
 const syncTooltipText = computed(() => {
   return preferences.value.syncEditorAndRoute
@@ -58,11 +21,6 @@ const aiCompletionTooltipText = computed(() => {
     ? t('studio.tooltips.disableAICompletion')
     : t('studio.tooltips.enableAICompletion')
 })
-
-function closeStudio() {
-  unsetActiveLocation()
-  ui.close()
-}
 </script>
 
 <template>

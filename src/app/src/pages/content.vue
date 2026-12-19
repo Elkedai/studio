@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import ShellCrumbRow from '../components/shell/ShellCrumbRow.vue'
 import { computed } from 'vue'
 import { useStudio } from '../composables/useStudio'
 import { StudioItemActionId, TreeStatus, StudioFeature } from '../types'
 import { indexFirst } from '../utils/tree'
+import { useShell } from '../composables/useShell'
 
 const { context, documentTree, host } = useStudio()
 
 // Elkedai fork: grouped navigation (studio.elkedai.nav) on the start screen, instead of the folder/file lists.
 const hasNav = (host.meta.elkedai?.nav?.length ?? 0) > 0
+// Elkedai shell: the main sidebar is the navigation, so the start screen only points there.
+const shell = useShell()
 // Elkedai fork: page tree (studio.elkedai.pageTree) instead of the file list in the pages folder.
 const showPageTree = computed(() => !!host.meta.elkedai?.pageTree && currentTreeItem.value.type === 'directory' && currentTreeItem.value.fsPath === 'pages')
 
@@ -35,11 +39,11 @@ const showFileForm = computed(() => {
 
 <template>
   <div class="h-full flex flex-col">
-    <div class="flex items-center justify-between gap-2 px-4 py-1 border-b-[0.5px] border-default bg-muted/70">
+    <ShellCrumbRow>
       <ItemBreadcrumb />
       <!-- The folder actions would rename or delete the pages folder itself: not in the page tree. -->
       <ItemActionsToolbar v-if="!showPageTree" />
-    </div>
+    </ShellCrumbRow>
 
     <div class="flex-1 relative">
       <div
@@ -56,7 +60,13 @@ const showFileForm = computed(() => {
           v-else
           class="flex flex-col p-4"
         >
-          <ContentElkedaiNav v-if="hasNav && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm" />
+          <p
+            v-if="hasNav && shell.enabled.value && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm"
+            class="px-2 py-6 text-sm text-muted"
+          >
+            Kies links in het menu wat je wilt bewerken.
+          </p>
+          <ContentElkedaiNav v-else-if="hasNav && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm" />
           <ContentPageTree v-else-if="showPageTree" />
           <template v-else>
             <div v-if="folderTree?.length > 0 || showFolderForm">

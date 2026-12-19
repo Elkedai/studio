@@ -15,23 +15,33 @@ export function getSidebarWidth(): number {
   return DEFAULT_SIDEBAR_WIDTH
 }
 
-export function adjustFixedElements(sidebarWidth: number) {
+export function adjustFixedElements(sidebarWidth: number, top = 0) {
   document.querySelectorAll('*').forEach((el) => {
     const htmlEl = el as HTMLElement
-    if (window.getComputedStyle(htmlEl).position === 'fixed') {
+    const style = window.getComputedStyle(htmlEl)
+    if (style.position === 'fixed') {
       htmlEl.style.left = sidebarWidth > 0 ? `${sidebarWidth}px` : ''
+      // Elkedai shell: fixed elements at the top of the site go below the top bar.
+      if (top > 0 && (htmlEl.hasAttribute('data-studio-top') || style.top === '0px')) {
+        htmlEl.style.top = `${top}px`
+        htmlEl.setAttribute('data-studio-top', '')
+      }
+      else if (top === 0 && htmlEl.hasAttribute('data-studio-top')) {
+        htmlEl.style.top = ''
+        htmlEl.removeAttribute('data-studio-top')
+      }
     }
   })
 }
 
-export function getHostStyles(): Record<string, Record<string, string>> {
+export function getHostStyles(shell?: { left: number, top: number } | null): Record<string, Record<string, string>> {
   const currentWidth = getSidebarWidth()
   return {
     'body[data-studio-active]': {
       transition: 'margin 0.2s ease',
     },
-    'body[data-studio-active][data-expand-sidebar]': {
-      marginLeft: `${currentWidth}px`,
-    },
+    'body[data-studio-active][data-expand-sidebar]': shell
+      ? { marginLeft: `${shell.left}px`, marginTop: `${shell.top}px` }
+      : { marginLeft: `${currentWidth}px` },
   }
 }

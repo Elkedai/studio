@@ -78,6 +78,7 @@ export interface StudioHost {
     updateStyles: () => void
     highlightSection: (fsPath: string, index: number, count: number, label: string) => void
     clearSectionHighlight: () => void
+    setShellOffsets: (offsets: { left: number, top: number } | null) => void
   }
   repository: Repository
   document: {

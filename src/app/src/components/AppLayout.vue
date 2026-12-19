@@ -2,7 +2,13 @@
 import AppHeader from './AppHeader.vue'
 import AppFooter from './AppFooter.vue'
 import AppError from './AppError.vue'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSidebar } from '../composables/useSidebar'
+import { useShell } from '../composables/useShell'
+import ShellMainNav from './shell/ShellMainNav.vue'
+import ShellTopbar from './shell/ShellTopbar.vue'
+import { SHELL_TOPBAR_HEIGHT } from '../utils/shell'
 
 defineProps<{
   title?: string
@@ -10,6 +16,15 @@ defineProps<{
 }>()
 
 const { sidebarStyle } = useSidebar()
+
+// Elkedai shell (studio.elkedai.shell): main nav + top bar; this panel sits right of the nav, below the bar.
+const shell = useShell()
+const route = useRoute()
+// The review/publish flow keeps its own header (back, publish) inside the panel.
+const showHeader = computed(() => !shell.enabled.value || ['review', 'success', 'error'].includes(route.name as string))
+const panelStyle = computed(() => shell.enabled.value
+  ? { ...sidebarStyle.value, left: `${shell.navWidth.value}px`, top: `${SHELL_TOPBAR_HEIGHT}px` }
+  : sidebarStyle.value)
 
 function onBeforeEnter(el: Element) {
   const element = el as HTMLElement
@@ -42,6 +57,10 @@ function onLeave(el: Element, done: () => void) {
 </script>
 
 <template>
+  <template v-if="open && shell.enabled.value">
+    <ShellMainNav />
+    <ShellTopbar />
+  </template>
   <Transition
     :css="false"
     @before-enter="onBeforeEnter"
@@ -50,15 +69,16 @@ function onLeave(el: Element, done: () => void) {
   >
     <div
       v-if="open"
+      v-show="!shell.enabled.value || shell.panelOpen.value"
       class="fixed top-0 bottom-0 left-0 border-r border-default flex flex-col max-w-full bg-default z-[-1]"
-      :style="sidebarStyle"
+      :style="panelStyle"
     >
       <!-- This is needed for the Monaco editor to be able to position the portal correctly -->
       <div class="monaco-editor">
         <div id="monaco-portal" />
       </div>
 
-      <AppHeader />
+      <AppHeader v-if="showHeader" />
 
       <div class="flex-1 overflow-y-auto relative">
         <slot />
@@ -66,7 +86,7 @@ function onLeave(el: Element, done: () => void) {
 
       <AppBanner />
       <AppError />
-      <AppFooter />
+      <AppFooter v-if="!shell.enabled.value" />
 
       <AppResizeHandle />
     </div>

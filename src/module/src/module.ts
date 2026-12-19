@@ -188,6 +188,12 @@ export interface ElkedaiOptions {
    * Setting any `studio.elkedai` option also turns on the Elkedai theme.
    */
   brandColor?: string
+  /**
+   * App shell (Evrdai-like): main sidebar with the site name, `nav` and the account; a top bar with the
+   * breadcrumb and publish button; the editor panel between them and the site. From 768px wide.
+   * `title`: the site name, as text or read from a data file field (e.g. `{ file: 'settings.yml', field: 'siteName' }`).
+   */
+  shell?: boolean | { title?: string | { file: string, field: string } }
 }
 
 export interface ElkedaiNavItem {
