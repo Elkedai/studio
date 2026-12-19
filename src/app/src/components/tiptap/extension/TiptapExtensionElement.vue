@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { TextSelection } from 'prosemirror-state'
 import { NodeViewWrapper, NodeViewContent, nodeViewProps } from '@tiptap/vue-3'
 import { titleCase, kebabCase } from 'scule'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { useStudio } from '../../../composables/useStudio'
 import { standardNuxtUIComponents } from '../../../utils/tiptap/editor'
+import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 
 const nodeProps = defineProps(nodeViewProps)
 
@@ -16,6 +17,13 @@ const { host } = useStudio()
 const collapsed = ref(false)
 const openPropsPopover = ref(false)
 const isEditable = ref(true) // TODO: Connect to editor state
+
+// Elkedai: opening a block's properties marks its section on the site.
+const sectionHighlight = useSectionHighlight()
+watch(openPropsPopover, (open) => {
+  const pos = nodeProps.getPos()
+  if (open && typeof pos === 'number') sectionHighlight.highlightAt(nodeProps.editor.state.doc, pos)
+})
 
 const componentTag = computed(() => nodeProps.node.attrs.tag)
 const componentName = computed(() => titleCase(componentTag.value).replace(/^U /, ''))

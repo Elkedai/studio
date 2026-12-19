@@ -178,6 +178,11 @@ export interface ElkedaiOptions {
    * (e.g. image + imageFocus). Stores "x% y%" or "x% y% zoom". Suffix default `Focus`.
    */
   focusPoint?: boolean | { suffix?: string }
+  /**
+   * Outline the site section of the block being edited in the page editor
+   * (block N of the page body = child N of the rendered content wrapper).
+   */
+  highlight?: boolean
 }
 
 export interface ElkedaiNavItem {

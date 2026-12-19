@@ -5,6 +5,7 @@ import type { ContentDatabaseAdapter } from '../types/content'
 import { getCollectionByFilePath, generateIdFromFsPath, generateRecordDeletion, generateRecordInsert, generateFsPathFromId, getCollectionById } from './utils/collection'
 import { applyCollectionSchema, isDocumentMatchingContent, documentFromContent, contentFromDocument, areDocumentsEqual, pickReservedKeysFromDocument, cleanDataKeys, sanitizeDocumentTree, markdownRootFromComarkTree, isComarkTree, ensureComarkBody } from './utils/document'
 import { getHostStyles, getSidebarWidth, adjustFixedElements } from './utils/sidebar'
+import { highlightSection, clearSectionHighlight } from './utils/section-highlight'
 import type { StudioHost, StudioUser, DatabaseItem, MediaItem, Repository } from 'nuxt-studio/app'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 // @ts-expect-error queryCollection is not defined in .nuxt/imports.d.ts
@@ -157,6 +158,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         document.body.setAttribute('data-studio-active', 'true')
       },
       deactivateStudio: () => {
+        clearSectionHighlight()
         document.body.removeAttribute('data-studio-active')
         host.ui.collapseSidebar()
         host.ui.updateStyles()
@@ -169,6 +171,19 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         document.body.removeAttribute('data-expand-sidebar')
         host.ui.updateStyles()
       },
+      // Elkedai: outline the site section of the block being edited (studio.elkedai.highlight).
+      highlightSection: (fsPath: string, index: number, count: number, label: string) => {
+        const collectionInfo = getCollectionByFilePath(fsPath, useContentCollections())
+        if (!collectionInfo) {
+          clearSectionHighlight()
+          return
+        }
+        const id = generateIdFromFsPath(fsPath, collectionInfo)
+        const resolveWrapper = () => Array.from(document.querySelectorAll('[data-content-id]'))
+          .find(el => el.getAttribute('data-content-id') === id) ?? null
+        highlightSection(resolveWrapper, index, count, label, '#111827')
+      },
+      clearSectionHighlight: () => clearSectionHighlight(),
       updateStyles: () => {
         const hostStyles = getHostStyles()
         const styles: string = Object.keys(hostStyles).map((selector) => {

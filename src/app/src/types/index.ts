@@ -76,6 +76,8 @@ export interface StudioHost {
     expandSidebar: () => void
     collapseSidebar: () => void
     updateStyles: () => void
+    highlightSection: (fsPath: string, index: number, count: number, label: string) => void
+    clearSectionHighlight: () => void
   }
   repository: Repository
   document: {

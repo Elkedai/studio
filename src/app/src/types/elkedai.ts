@@ -29,6 +29,8 @@ export interface ElkedaiOptions {
   focusPoint?: boolean | { suffix?: string }
   /** Statamic-style page tree in the `pages` folder (nesting sets the URL). */
   pageTree?: ElkedaiPageTreeOptions
+  /** Outline the site section of the block being edited in the page editor. */
+  highlight?: boolean
 }
 
 export interface ElkedaiPageTreeOptions {

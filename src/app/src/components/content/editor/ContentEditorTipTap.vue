@@ -3,7 +3,7 @@ import type { PropType } from 'vue'
 import type { JSONContent } from '@tiptap/vue-3'
 import type { MarkdownDocument } from 'comark'
 import type { DraftItem, DatabasePageItem } from '../../../types'
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onBeforeUnmount } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useStudioState } from '../../../composables/useStudioState'
 import { comarkToTiptap } from '../../../utils/tiptap/comarkToTiptap'
@@ -17,6 +17,7 @@ import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
 import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
+import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 
 const props = defineProps({
   draftItem: {
@@ -78,6 +79,12 @@ const {
 } = useTiptapEditorAI(document)
 
 const tiptapJSON = ref<JSONContent>()
+
+// Elkedai: outline the site section of the block being edited (studio.elkedai.highlight).
+const sectionHighlight = useSectionHighlight()
+const editorExtensions = computed(() => sectionHighlight.enabled ? [...aiExtensions.value, sectionHighlight.extension] : aiExtensions.value)
+watch(() => props.draftItem.fsPath, fsPath => sectionHighlight.setFile(fsPath), { immediate: true })
+onBeforeUnmount(() => sectionHighlight.setFile(null))
 
 // Debug
 const debug = computed(() => preferences.value.debug)
@@ -161,7 +168,7 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         placeholder: $t('studio.tiptap.editor.placeholder'),
         hasNuxtUI,
         resolveInitialSlot: tag => pickInitialSlot(host.meta.editor.components.get().find(c => c.name === tag)?.meta.slots),
-        additionalExtensions: aiExtensions,
+        additionalExtensions: editorExtensions,
       })"
     >
       <UEditorToolbar
