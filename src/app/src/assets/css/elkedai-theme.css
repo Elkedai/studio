@@ -469,3 +469,17 @@ li > [data-slot="root"].rounded-lg.ring .text-xs.text-dimmed {
   top: 0.5rem;
   right: 0.5rem;
 }
+
+/* ---------- Keyboard focus (WCAG 2.4.7 / 1.4.11) ----------
+ * Nuxt UI draws focus as a 25% tint (≈1.8:1 on the light surfaces) and several Studio controls
+ * (block actions, slot toggles, Page Settings) draw none. One solid indicator for every control. */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[tabindex]:not([tabindex="-1"], [contenteditable]):focus-visible {
+  /* !important: Nuxt UI's focus-visible utilities out-rank an element selector. */
+  outline: 2px solid var(--ui-primary) !important;
+  outline-offset: 2px !important;
+}
