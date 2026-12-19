@@ -31,6 +31,8 @@ export interface PageTreeStudio {
 export interface PageTreeOptions {
   /** Pages that cannot be nested, renamed or deleted (by slug), e.g. `['index', 'blog']`. */
   lockedPages: string[]
+  /** Top-level slugs the site uses itself (e.g. `cms` for the login): no page may take them. */
+  reservedSlugs?: string[]
   /** Data file (content/<file>) with a `redirects: [{ from, to }]` list for the 301s of changed URLs. */
   redirectsFile: string
 }
@@ -90,7 +92,7 @@ function allRoutes(nodes: PageNode[]): string[] {
   return nodes.flatMap(n => [n.route, ...allRoutes(n.children)])
 }
 
-export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsFile }: PageTreeOptions): PageTreeView {
+export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile }: PageTreeOptions): PageTreeView {
   let tree: PageNode[] = []
   let problems: string[] = []
   let busy = false
@@ -183,14 +185,14 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
   })
   newInput.addEventListener('input', () => {
     setNewError('')
-    const planned = newInput.value.trim() ? newPage(tree, newInput.value) : null
+    const planned = newInput.value.trim() ? newPage(tree, newInput.value, reservedSlugs) : null
     newHint.textContent = planned && typeof planned !== 'string' ? `${defaultHint} Adres: ${planned.route}` : defaultHint
   })
   newForm.addEventListener('submit', async (event) => {
     event.preventDefault()
     if (busy) return
     const title = newInput.value.trim()
-    const planned = newPage(tree, title)
+    const planned = newPage(tree, title, reservedSlugs)
     if (typeof planned === 'string') {
       setNewError(planned)
       newInput.focus()
@@ -334,7 +336,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
     menuFor = id
     menuTrigger = trigger
     menu.setAttribute('aria-label', `Acties voor ${node.title}`)
-    const renameCheck = planRenameSlug(tree, id, `${node.slug}-x`)
+    const renameCheck = planRenameSlug(tree, id, `${node.slug}-x`, reservedSlugs)
     const deleteCheck = planDelete(tree, id)
     const separator = document.createElement('span')
     separator.className = 'elk-tree__menu-sep'
@@ -346,7 +348,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
       separator,
       ...MENU_ACTIONS.map(({ direction, label }) => {
         const target = keyboardTarget(tree, id, direction)
-        const reason = target ? canMove(tree, id, target) : 'Die kant kan deze pagina niet op.'
+        const reason = target ? canMove(tree, id, target, reservedSlugs) : 'Die kant kan deze pagina niet op.'
         return menuButton(label, reason, () => move(id, target!))
       }),
     )
@@ -413,7 +415,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
       event.preventDefault()
       if (busy) return
       if (problems.length) return setError('Wijzigen kan pas als de meldingen hierboven zijn opgelost.')
-      const plan = planRenameSlug(tree, id, input.value)
+      const plan = planRenameSlug(tree, id, input.value, reservedSlugs)
       if (!plan.ok) {
         setError(plan.reason)
         input.focus()
@@ -525,9 +527,9 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
   async function move(id: string, target: MoveTarget) {
     if (busy) return
     if (problems.length) return showError('Verplaatsen kan pas als de meldingen hierboven zijn opgelost.')
-    const reason = canMove(tree, id, target)
+    const reason = canMove(tree, id, target, reservedSlugs)
     if (reason) return announce(reason)
-    const plan = planMove(tree, id, target)
+    const plan = planMove(tree, id, target, reservedSlugs)
     if (!plan.ok) return announce(plan.reason)
     if (!plan.renames.length) return
     await applyPlan(plan, id, 'Verplaatsen', newId => describePosition(tree, newId))
@@ -668,7 +670,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
     const position: DropPosition = ratio < 0.3 ? 'before' : ratio > 0.7 ? 'after' : 'inside'
     const target = dropTarget(tree, drag.id, row.dataset.id!, position)
     drag.over = { id: row.dataset.id!, position }
-    drag.valid = !!target && canMove(tree, drag.id, target) === null
+    drag.valid = !!target && canMove(tree, drag.id, target, reservedSlugs) === null
     element.classList.toggle('elk-tree--nodrop', !drag.valid)
     if (position === 'inside') {
       row.classList.add(drag.valid ? 'elk-tree__row--target' : 'elk-tree__row--invalid')
@@ -694,7 +696,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, redirectsF
     const target = dropTarget(tree, id, over.id, over.position)
     if (!valid || !target) {
       // Say why instead of silently doing nothing (the red indicator alone is not enough).
-      showError(`Kan hier niet neerzetten: ${(target && canMove(tree, id, target)) || 'ongeldige plek.'}`)
+      showError(`Kan hier niet neerzetten: ${(target && canMove(tree, id, target, reservedSlugs)) || 'ongeldige plek.'}`)
       return
     }
     showError('')

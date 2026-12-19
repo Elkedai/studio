@@ -328,3 +328,27 @@ describe('titleFromSlug', () => {
     assert.equal(titleFromSlug('over-ons'), 'Over ons')
   })
 })
+
+describe('reserved slugs (e.g. the site\'s /cms login)', () => {
+  const RESERVED = ['cms']
+
+  test('a new page titled like a reserved slug gets a free URL instead', () => {
+    assert.deepEqual(newPage(tree(), 'CMS', RESERVED), { fsPath: 'pages/4.cms-2.md', route: '/cms-2' })
+  })
+
+  test('renaming to a reserved slug on the top level is refused', () => {
+    const result = planRenameSlug(tree(), '/contact', 'cms', RESERVED)
+    assert.equal(result.ok, false)
+    assert.equal(result.reason, 'Het adres "cms" is gereserveerd voor de website zelf.')
+  })
+
+  test('a reserved slug is fine below another page', () => {
+    assert.equal(planRenameSlug(tree(), '/over-ons/team', 'cms', RESERVED).ok, true)
+  })
+
+  test('moving a page with a reserved slug to the top level is refused', () => {
+    const t = tree([{ fsPath: 'pages/1.over-ons/2.cms.md', title: 'CMS' }])
+    assert.equal(canMove(t, '/over-ons/cms', { parentId: null, index: 0 }, RESERVED), 'Het adres "cms" is gereserveerd voor de website zelf.')
+    assert.equal(canMove(t, '/over-ons/cms', { parentId: '/contact', index: 0 }, RESERVED), null)
+  })
+})

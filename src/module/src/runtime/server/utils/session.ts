@@ -10,6 +10,10 @@ interface StudioUserSession {
   email: string
   providerId?: string
   avatar?: string
+  /** Elkedai fork: the site's own role for this user (e.g. `admin`), used to hide nav items. */
+  role?: string
+  /** Elkedai fork: lets the site log out sessions after a password change or removal. */
+  sessionVersion?: number
 }
 
 const requiredUserFields: Array<keyof StudioUser> = ['name', 'email']

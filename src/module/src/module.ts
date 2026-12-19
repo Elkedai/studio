@@ -163,16 +163,18 @@ export interface ElkedaiOptions {
   tabs?: boolean
   /**
    * Grouped navigation on the Content start screen, instead of the folder/file lists.
-   * Actions: `{ type: 'folder', name: 'blog' }`, `{ type: 'file', name: 'settings.yml' }`, `{ type: 'media' }`.
-   * Icons are Iconify names (`i-lucide-file-text`).
+   * Actions: `{ type: 'folder', name: 'blog' }`, `{ type: 'file', name: 'settings.yml' }`, `{ type: 'media' }`,
+   * `{ type: 'users' }` (see `users`). Icons are Iconify names (`i-lucide-file-text`). `roles`: only shown to
+   * users whose session `role` is listed (set by the site's own login).
    */
   nav?: Array<{ label: string, items: ElkedaiNavItem[] }>
   /**
    * Statamic-style page tree in the `pages` folder (content/pages/, nesting sets the URL).
    * `lockedPages`: slugs that cannot be nested, renamed or deleted (default `['index']`).
    * `redirectsFile`: data file with `redirects: [{ from, to }]` for the 301s of changed URLs (default `redirects.yml`).
+   * `reservedSlugs`: top-level slugs the site uses itself (e.g. `['cms']`), no page may take them.
    */
-  pageTree?: { lockedPages?: string[], redirectsFile?: string }
+  pageTree?: { lockedPages?: string[], redirectsFile?: string, reservedSlugs?: string[] }
   /**
    * "Focuspunt kiezen" picker under `<name><suffix>` text fields that sit next to an image field `<name>`
    * (e.g. image + imageFocus). Stores "x% y%" or "x% y% zoom". Suffix default `Focus`.
@@ -194,13 +196,20 @@ export interface ElkedaiOptions {
    * `title`: the site name, as text or read from a data file field (e.g. `{ file: 'settings.yml', field: 'siteName' }`).
    */
   shell?: boolean | { title?: string | { file: string, field: string } }
+  /**
+   * User management screen for nav action `{ type: 'users' }`. The site provides the API at `endpoint`
+   * (default `/api/studio/users`): GET → `{ users: [{ email, name, role, status }], me }`, POST `{ email, name, role }`
+   * (invite), POST `<endpoint>/resend` `{ email }`, DELETE `{ email }`. Errors carry `data.message` for the user.
+   */
+  users?: { endpoint?: string }
 }
 
 export interface ElkedaiNavItem {
   label: string
   icon?: string
-  action?: { type: 'folder', name: string } | { type: 'file', name: string } | { type: 'media' }
+  action?: { type: 'folder', name: string } | { type: 'file', name: string } | { type: 'media' } | { type: 'users' }
   children?: ElkedaiNavItem[]
+  roles?: string[]
 }
 
 export interface ModuleOptions {

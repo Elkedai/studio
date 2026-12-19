@@ -7,4 +7,6 @@ export interface StudioUser {
   avatar?: string
   email: string
   provider: GitProviderType | 'google'
+  /** Elkedai fork: the site's own role (set by the site's login), used to hide nav items. */
+  role?: string
 }

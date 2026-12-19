@@ -45,6 +45,12 @@ describe('isNavActionActive', () => {
     expect(isNavActionActive(action, { route: 'content', fsPath: 'pages/settings.yml' })).toBe(false)
   })
 
+  it('users: active on the users screen only', () => {
+    expect(isNavActionActive({ type: 'users' }, { route: 'users', fsPath: 'pages' })).toBe(true)
+    expect(isNavActionActive({ type: 'users' }, { route: 'content', fsPath: 'pages' })).toBe(false)
+    expect(isNavActionActive({ type: 'folder', name: 'pages' }, { route: 'users', fsPath: 'pages' })).toBe(false)
+  })
+
   it('media: active on the media screen', () => {
     expect(isNavActionActive({ type: 'media' }, { route: 'media', fsPath: 'public' })).toBe(true)
     expect(isNavActionActive({ type: 'media' }, { route: 'content', fsPath: 'pages' })).toBe(false)

@@ -4,6 +4,8 @@ export type ElkedaiNavAction
   = | { type: 'folder', name: string }
     | { type: 'file', name: string }
     | { type: 'media' }
+    /** The site's user management screen (pages/users.vue), backed by `users.endpoint`. */
+    | { type: 'users' }
 
 export interface ElkedaiNavItem {
   label: string
@@ -11,6 +13,8 @@ export interface ElkedaiNavItem {
   icon?: string
   action?: ElkedaiNavAction
   children?: ElkedaiNavItem[]
+  /** Only shown to users with one of these roles (the `role` the site's login puts in the session). */
+  roles?: string[]
 }
 
 export interface ElkedaiNavGroup {
@@ -38,6 +42,8 @@ export interface ElkedaiOptions {
    * panel next to the site. From 768px wide. `title`: site name, or read from a data file field.
    */
   shell?: boolean | { title?: string | { file: string, field: string } }
+  /** User management (nav action `{ type: 'users' }`): the site's API, default `/api/studio/users`. */
+  users?: { endpoint?: string }
 }
 
 export interface ElkedaiPageTreeOptions {
@@ -45,4 +51,6 @@ export interface ElkedaiPageTreeOptions {
   lockedPages?: string[]
   /** Data file with a `redirects: [{ from, to }]` list, for the 301s of changed URLs. Default `redirects.yml`. */
   redirectsFile?: string
+  /** Top-level slugs the site uses itself (e.g. `['cms']` for the login): no page can be created, renamed or moved there. */
+  reservedSlugs?: string[]
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { firstNavAction, resolveNavTarget } from '../../../src/utils/elkedai-nav'
+import { firstNavAction, resolveNavTarget, visibleNav } from '../../../src/utils/elkedai-nav'
 import type { TreeItem } from '../../../src/types'
 
 const dir = (fsPath: string) => ({ name: fsPath, fsPath, type: 'directory', prefix: null, children: [] }) as TreeItem
@@ -22,6 +22,7 @@ describe('resolveNavTarget', () => {
 
   it('returns "media" for the media action and null for unknown targets', () => {
     expect(resolveNavTarget({ type: 'media' }, root)).toBe('media')
+    expect(resolveNavTarget({ type: 'users' }, root)).toBe('users')
     expect(resolveNavTarget({ type: 'folder', name: 'missing' }, root)).toBeNull()
   })
 })
@@ -37,5 +38,39 @@ describe('firstNavAction', () => {
   it('returns null without any action', () => {
     expect(firstNavAction([])).toBeNull()
     expect(firstNavAction([{ label: 'Empty', items: [{ label: 'No action' }] }])).toBeNull()
+  })
+})
+
+describe('visibleNav', () => {
+  const groups = [
+    { label: 'Content', items: [{ label: 'Pagina\'s', action: { type: 'folder' as const, name: 'pages' } }] },
+    {
+      label: 'Tools',
+      items: [
+        { label: 'Formulieren', action: { type: 'folder' as const, name: 'forms' } },
+        { label: 'Gebruikers', action: { type: 'users' as const }, roles: ['admin', 'superadmin'] },
+      ],
+    },
+    { label: 'Beheer', items: [{ label: 'Gebruikers', action: { type: 'users' as const }, roles: ['admin'] }] },
+  ]
+
+  it('hides items for other roles and drops groups left empty', () => {
+    expect(visibleNav(groups, 'editor').map(g => [g.label, g.items.map(i => i.label)])).toEqual([
+      ['Content', ['Pagina\'s']],
+      ['Tools', ['Formulieren']],
+    ])
+  })
+
+  it('shows items for a matching role', () => {
+    expect(visibleNav(groups, 'admin').flatMap(g => g.items.map(i => i.label))).toEqual(['Pagina\'s', 'Formulieren', 'Gebruikers', 'Gebruikers'])
+  })
+
+  it('hides role-bound items without a role (dev mode, other login)', () => {
+    expect(visibleNav(groups, undefined).flatMap(g => g.items.map(i => i.label))).toEqual(['Pagina\'s', 'Formulieren'])
+  })
+
+  it('filters sub-items too and drops a parent without action left empty', () => {
+    const nested = [{ label: 'G', items: [{ label: 'Parent', children: [{ label: 'Only admins', action: { type: 'users' as const }, roles: ['admin'] }] }] }]
+    expect(visibleNav(nested, 'editor')).toEqual([])
   })
 })

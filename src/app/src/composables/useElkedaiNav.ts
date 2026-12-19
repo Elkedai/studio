@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router'
 import { useStudio } from './useStudio'
 import { useStudioState } from './useStudioState'
 import { StudioFeature, type ElkedaiNavAction } from '../types'
-import { firstNavAction, resolveNavTarget } from '../utils/elkedai-nav'
+import { firstNavAction, resolveNavTarget, visibleNav } from '../utils/elkedai-nav'
 
 /** Set when "Content ›" on Media leads back: the nav then focuses its first item (keyboard users keep their place). */
 const focusRequested = ref(false)
@@ -13,10 +13,15 @@ export function useElkedaiNav() {
   const router = useRouter()
   const { setLocation } = useStudioState()
 
-  const groups = host.meta.elkedai?.nav ?? []
+  // Items with `roles` only for users with that role (set by the site's login; page reload on login).
+  const groups = visibleNav(host.meta.elkedai?.nav ?? [], host.user.get()?.role)
 
   async function open(action: ElkedaiNavAction) {
     const target = resolveNavTarget(action, documentTree.root.value)
+    if (target === 'users') {
+      await router.push({ name: 'users' })
+      return
+    }
     if (target === 'media') {
       await router.push({ name: StudioFeature.Media })
       setLocation(StudioFeature.Media, mediaTree.rootItem.value.fsPath)

@@ -139,7 +139,10 @@ function findParentList(tree: PageNode[], id: string): PageNode[] | undefined {
   return search(tree)
 }
 
-export function canMove(tree: PageNode[], id: string, target: MoveTarget): string | null {
+/** Message for a top-level slug the site uses itself (`pageTree.reservedSlugs`, e.g. `cms` for the login). */
+const reservedMessage = (slug: string) => `Het adres "${slug}" is gereserveerd voor de website zelf.`
+
+export function canMove(tree: PageNode[], id: string, target: MoveTarget, reserved: readonly string[] = []): string | null {
   const node = findNode(tree, id)
   if (!node) return 'Pagina niet gevonden.'
   if (node.id === HOME_ID) return 'Home staat altijd bovenaan.'
@@ -157,6 +160,7 @@ export function canMove(tree: PageNode[], id: string, target: MoveTarget): strin
     siblings = parent.children
   }
   const others = siblings.filter(n => n.id !== node.id)
+  if (target.parentId === null && reserved.includes(node.slug)) return reservedMessage(node.slug)
   if (others.some(n => n.slug === node.slug)) return `Daar staat al een pagina met het adres "${node.slug}".`
   if (!Number.isInteger(target.index) || target.index < 0 || target.index > others.length) return 'Ongeldige positie.'
   return null
@@ -232,8 +236,8 @@ function diffPlan(tree: PageNode[], next: PageNode[]): MovePlan {
   return { ok: true, renames: orderRenames(renames, existing), redirects }
 }
 
-export function planMove(tree: PageNode[], id: string, target: MoveTarget): MovePlan {
-  const reason = canMove(tree, id, target)
+export function planMove(tree: PageNode[], id: string, target: MoveTarget, reserved: readonly string[] = []): MovePlan {
+  const reason = canMove(tree, id, target, reserved)
   if (reason) return { ok: false, reason }
 
   const next = clone(tree)
@@ -343,11 +347,11 @@ export function slugify(title: string): string {
 }
 
 /** File for a new page: last on the top level, unique URL (`-2`, `-3`, …). Returns a Dutch reason when impossible. */
-export function newPage(tree: PageNode[], title: string): { fsPath: string, route: string } | string {
+export function newPage(tree: PageNode[], title: string, reserved: readonly string[] = []): { fsPath: string, route: string } | string {
   const base = slugify(title)
   if (!base) return 'Geef de pagina een titel met letters of cijfers.'
   const topLevel = tree.filter(n => n.id !== HOME_ID)
-  const taken = new Set(['index', ...topLevel.map(n => n.slug)])
+  const taken = new Set(['index', ...reserved, ...topLevel.map(n => n.slug)])
   let slug = base
   for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`
   const prefixes = topLevel.map(n => splitPrefix(n.fsPath.slice(ROOT.length + 1).split('/')[0]!.replace(/\.md$/, '')).prefix ?? 0)
@@ -356,7 +360,7 @@ export function newPage(tree: PageNode[], title: string): { fsPath: string, rout
 }
 
 /** Change a page's URL slug (title stays): the page and its children move, old URLs get redirects. */
-export function planRenameSlug(tree: PageNode[], id: string, input: string): MovePlan {
+export function planRenameSlug(tree: PageNode[], id: string, input: string, reserved: readonly string[] = []): MovePlan {
   const node = findNode(tree, id)
   if (!node) return { ok: false, reason: 'Pagina niet gevonden.' }
   if (node.id === HOME_ID) return { ok: false, reason: 'Het adres van Home ligt vast.' }
@@ -364,7 +368,9 @@ export function planRenameSlug(tree: PageNode[], id: string, input: string): Mov
   const slug = slugify(input)
   if (!slug) return { ok: false, reason: 'Gebruik letters of cijfers in het adres.' }
   if (slug === node.slug) return { ok: true, renames: [], redirects: [] }
-  const siblings = (findParentList(tree, id) ?? []).filter(n => n.id !== id && n.id !== HOME_ID)
+  const parentList = findParentList(tree, id) ?? []
+  if (parentList === tree && reserved.includes(slug)) return { ok: false, reason: reservedMessage(slug) }
+  const siblings = parentList.filter(n => n.id !== id && n.id !== HOME_ID)
   if (slug === 'index' || siblings.some(n => n.slug === slug)) return { ok: false, reason: `Daar staat al een pagina met het adres "${slug}".` }
   const next = clone(tree)
   findNode(next, id)!.slug = slug

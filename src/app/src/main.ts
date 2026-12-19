@@ -13,6 +13,7 @@ import AI from './pages/ai.vue'
 import Review from './pages/review.vue'
 import Success from './pages/success.vue'
 import Error from './pages/error.vue'
+import Users from './pages/users.vue'
 import { i18nPluralizationRulesMap } from './localizationRules/index.ts'
 
 if (typeof window !== 'undefined' && 'customElements' in window) {
@@ -53,6 +54,12 @@ if (typeof window !== 'undefined' && 'customElements' in window) {
               name: 'error',
               path: '/error',
               component: Error,
+            },
+            // Elkedai fork: user management (nav action `{ type: 'users' }`).
+            {
+              name: 'users',
+              path: '/users',
+              component: Users,
             },
           ],
           history: createMemoryHistory(),

@@ -29,6 +29,7 @@ export function clampNavWidth(width: number): number {
 /** Whether a main-nav item is the place that is open now. */
 export function isNavActionActive(action: ElkedaiNavAction, current: { route: string, fsPath: string }): boolean {
   if (action.type === 'media') return current.route === 'media'
+  if (action.type === 'users') return current.route === 'users'
   if (current.route !== 'content') return false
   if (action.type === 'file') return current.fsPath === action.name
   return current.fsPath === action.name || current.fsPath.startsWith(`${action.name}/`)
