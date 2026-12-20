@@ -4,7 +4,7 @@ import { arrayItemNoun, formItemInputLabel } from '../../../utils/form'
 import { upperFirst } from 'scule'
 import { keepComboboxFocus } from '../../../utils/combobox'
 import type { PropType } from 'vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 
 const props = defineProps({
   formItem: {
@@ -19,6 +19,11 @@ const props = defineProps({
   listLabel: {
     type: String,
     default: '',
+  },
+  /** Maximum number of entries (JSON schema `maxItems`). */
+  maxItems: {
+    type: Number,
+    default: undefined,
   },
 })
 
@@ -46,6 +51,9 @@ const selectedValues = computed({
     model.value = values.filter(value => !isBlank(value))
   },
 })
+
+const atLimit = computed(() => props.maxItems !== undefined && (model.value || []).length >= props.maxItems)
+const limitId = useId()
 
 const activeIndex = ref<number | null>(null)
 const stringEditingValue = ref('')
@@ -81,6 +89,7 @@ function getItemLabel(item: unknown, index: number) {
 const childLevel = computed(() => props.level + 1)
 
 function addItem() {
+  if (atLimit.value) return
   const newItem = itemsType.value === 'object' ? {} : ''
 
   model.value = [...(model.value || []), newItem]
@@ -284,10 +293,20 @@ function moveItem(index: number, offset: number) {
         color="neutral"
         size="xs"
         icon="i-lucide-plus"
+        :disabled="atLimit"
+        :aria-describedby="maxItems !== undefined ? limitId : undefined"
         @click="addItem"
       >
         {{ upperFirst($t('studio.form.array.addItem', { label: arrayItemNoun(formItem, listLabel) })) }}
       </UButton>
     </div>
+    <p
+      v-if="maxItems !== undefined && itemsType && !hasOptions"
+      :id="limitId"
+      class="text-xs text-muted"
+      :class="{ 'text-right': items.length > 0 }"
+    >
+      Maximaal {{ maxItems }}
+    </p>
   </div>
 </template>

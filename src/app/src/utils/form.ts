@@ -142,6 +142,7 @@ export const buildFormTreeFromSchema = (treeKey: string, schema: Draft07): FormT
           title: upperFirst(itemKey),
           type: 'array',
           arrayItemForm: buildFormTreeItem(def.items, `#${itemKey}/items`)!,
+          ...(typeof (def as { maxItems?: unknown }).maxItems === 'number' ? { maxItems: (def as { maxItems: number }).maxItems } : {}),
           ...editorDisplayFromContent(def.$content),
         }
       }
@@ -180,6 +181,7 @@ export const buildFormTreeFromSchema = (treeKey: string, schema: Draft07): FormT
 
     if (type === 'array' && def.items) {
       item.arrayItemForm = buildFormTreeItem(def.items, `#${itemKey}/items`)!
+      if (typeof (def as { maxItems?: unknown }).maxItems === 'number') item.maxItems = (def as { maxItems: number }).maxItems
     }
 
     if (def.enum && Array.isArray(def.enum) && def.enum.length > 0) {

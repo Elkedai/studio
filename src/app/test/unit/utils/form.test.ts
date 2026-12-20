@@ -6,6 +6,21 @@ import { farnabazFormTree, larbishFormTree } from '../../mocks/form'
 import { postsSchema } from '../../mocks/schema'
 
 describe('buildFormTreeFromSchema', () => {
+  test('array items carry maxItems', () => {
+    const build = (extra: Record<string, unknown>) => buildFormTreeFromSchema('posts', {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      $ref: '#/definitions/posts',
+      definitions: {
+        posts: {
+          type: 'object',
+          properties: { buttons: { type: 'array', items: { type: 'string' }, ...extra } },
+        },
+      },
+    } as unknown as Draft07)
+    expect(build({ maxItems: 2 }).posts.children!.buttons.maxItems).toBe(2)
+    expect(build({}).posts.children!.buttons.maxItems).toBeUndefined()
+  })
+
   test('handle array of objects with items', () => {
     const schema: Draft07 = {
       $schema: 'http://json-schema.org/draft-07/schema#',

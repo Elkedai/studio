@@ -58,6 +58,8 @@ export type FormItem = {
   toggleable?: boolean
   custom?: boolean
   arrayItemForm?: FormItem
+  /** Maximum number of entries for array items (JSON schema `maxItems`). */
+  maxItems?: number
   label?: string
   description?: string
   tooltip?: string
