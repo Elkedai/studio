@@ -3,33 +3,13 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStudio } from '../../composables/useStudio'
 import { usePageTreeStudio } from '../../composables/usePageTreeStudio'
 import { createPageTree } from '../../utils/page-tree-view'
+import { pageTreeOptionsFor } from '../../utils/page-tree-options'
 
 /** Folder this tree shows: the pages root or one of `pageTree.collections` (content.vue picks it). */
 const props = defineProps<{ root: string }>()
 
 const { host, documentTree } = useStudio()
-const options = host.meta.elkedai?.pageTree
-const collection = options?.collections?.find(c => c.root === props.root)
-const view = createPageTree(usePageTreeStudio(), collection
-  ? {
-      // A flat collection: no nesting, no locked pages; its own URL prefix and order file.
-      lockedPages: [],
-      reservedSlugs: [],
-      redirectsFile: options?.redirectsFile ?? 'redirects.yml',
-      pageIds: Boolean(host.meta.elkedai?.pageIds),
-      root: collection.root,
-      orderFile: collection.orderFile,
-      base: collection.base,
-      flat: true,
-    }
-  : {
-      lockedPages: options?.lockedPages ?? ['index'],
-      reservedSlugs: options?.reservedSlugs ?? [],
-      redirectsFile: options?.redirectsFile ?? 'redirects.yml',
-      pageIds: Boolean(host.meta.elkedai?.pageIds),
-      root: options?.root ?? 'pages',
-      orderFile: options?.orderFile,
-    })
+const view = createPageTree(usePageTreeStudio(), pageTreeOptionsFor(host.meta.elkedai, props.root))
 const container = ref<HTMLElement>()
 
 onMounted(() => {

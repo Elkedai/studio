@@ -6,12 +6,12 @@
  * drafts via composables/usePageTreeStudio.ts. Built as plain DOM (ported as-is from the site).
  */
 import {
-  buildPageTree, canMove, dropTarget, filterTree, findProblems, keyboardTarget, mergeRedirects, newPage, planDelete,
-  planMove, planRenameSlug, slugify,
-  type MovePlan, type MoveTarget, type PageFile, type PageNode, type PageOrder, type Redirect, type TreeLayout,
+  canMove, dropTarget, filterTree, keyboardTarget, newPage, planDelete, planMove, planRenameSlug, slugify,
+  type MovePlan, type MoveTarget, type PageNode, type PageOrder, type Redirect, type TreeLayout,
 } from './page-tree'
 import type { TreeItem } from '../types'
 import { withPageId } from './page-id'
+import { applyMovePlan, findNode, loadPageTree, pageFiles } from './page-rename'
 
 /** What the page tree needs from Studio (implemented by composables/usePageTreeStudio.ts). */
 export interface PageTreeStudio {
@@ -87,24 +87,6 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
 }
 
-function pageFiles(items: TreeItem[]): string[] {
-  return items.flatMap(item => item.type === 'directory'
-    ? pageFiles(item.children ?? [])
-    : item.fsPath.endsWith('.md') ? [item.fsPath] : [])
-}
-
-function findNode(nodes: PageNode[], id: string): PageNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node
-    const found = findNode(node.children, id)
-    if (found) return found
-  }
-}
-
-function allRoutes(nodes: PageNode[]): string[] {
-  return nodes.flatMap(n => [n.route, ...allRoutes(n.children)])
-}
-
 /** Drops redirects to deleted routes (they would end in a 404). Returns an error for the editor, or null. */
 export async function dropRedirectsTo(studio: Pick<PageTreeStudio, 'updateData'>, redirectsFile: string, routes: string[]): Promise<string | null> {
   try {
@@ -119,15 +101,8 @@ export async function dropRedirectsTo(studio: Pick<PageTreeStudio, 'updateData'>
   }
 }
 
-/** Tree item at `fsPath` (folders are nested: `collections` → `collections/pages` → …). */
-function findItem(items: TreeItem[], fsPath: string): TreeItem | undefined {
-  for (const item of items) {
-    if (item.fsPath === fsPath) return item
-    if (item.type === 'directory' && fsPath.startsWith(`${item.fsPath}/`)) return findItem(item.children ?? [], fsPath)
-  }
-}
-
-export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile, pageIds = false, root = 'pages', orderFile, base = '', flat = false }: PageTreeOptions): PageTreeView {
+export function createPageTree(studio: PageTreeStudio, options: PageTreeOptions): PageTreeView {
+  const { reservedSlugs = [], redirectsFile, pageIds = false, root = 'pages', orderFile, base = '', flat = false } = options
   let tree: PageNode[] = []
   let treeLayout: TreeLayout = { root, order: orderFile ? [] : null, base, flat }
   let problems: string[] = []
@@ -273,18 +248,10 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
   }
 
   async function load(): Promise<PageNode[]> {
-    const pagesDir = findItem(studio.root(), root)
-    const fsPaths = pageFiles(pagesDir?.children ?? [])
-    if (orderFile) {
-      const data = await studio.getData(orderFile)
-      treeLayout = { root, order: Array.isArray(data?.tree) ? data.tree as PageOrder : [], base, flat }
-    }
-    const files: PageFile[] = await Promise.all(fsPaths.map(async (fsPath) => {
-      const data = await studio.getData(fsPath)
-      return { fsPath, title: typeof data?.title === 'string' ? data.title : undefined }
-    }))
-    problems = findProblems(files, treeLayout)
-    return buildPageTree(files, lockedPages, treeLayout)
+    const loaded = await loadPageTree(studio, options)
+    treeLayout = loaded.layout
+    problems = loaded.problems
+    return loaded.tree
   }
 
   function renderNodes(nodes: PageNode[]): string {
@@ -580,74 +547,27 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     await applyPlan(plan, id, 'Verplaatsen', newId => describePosition(tree, newId))
   }
 
-  /** Applies renames one by one (rollback on failure), then redirects; refocuses the page's handle. */
+  /** Applies the plan (page-rename.ts: renames with rollback, order, redirects); refocuses the page's handle. */
   async function applyPlan(plan: Extract<MovePlan, { ok: true }>, id: string, verb: string, describe: (newId: string) => string) {
     busy = true
     element.setAttribute('aria-busy', 'true')
     showError('')
-    const applied: typeof plan.renames = []
-    try {
-      for (const rename of plan.renames) {
-        await studio.rename([rename])
-        applied.push(rename)
-      }
-    }
-    catch (cause) {
-      // Roll back what was applied, newest first; never draft.revert (it would drop unpublished edits).
-      const stuck: string[] = []
-      for (const rename of applied.reverse()) {
-        await studio.rename([{ fsPath: rename.newFsPath, newFsPath: rename.fsPath }]).catch(() => stuck.push(rename.newFsPath))
-      }
-      const message = cause instanceof Error ? cause.message : String(cause)
-      showError(stuck.length
-        ? `${verb} mislukt: ${message}. Terugzetten lukte niet voor ${stuck.join(', ')}: controleer deze bestanden.`
-        : `${verb} mislukt: ${message}. Er is niets veranderd.`)
+    const result = await applyMovePlan(studio, options, { tree, layout: treeLayout, problems }, plan, id, verb)
+    if (!result.ok) {
+      showError(result.error)
       await refresh()
       busy = false
       element.removeAttribute('aria-busy')
       handleFor(id)?.focus()
       return
     }
-
-    if (plan.order) {
-      try {
-        await writeOrder(plan.order)
-      }
-      catch (cause) {
-        showError(`${verb}: de paginavolgorde is niet opgeslagen: ${cause instanceof Error ? cause.message : String(cause)}.`)
-      }
-    }
-
-    if (plan.redirects.length) {
-      const changed = new Map(plan.redirects.map(r => [r.from, r.to]))
-      const liveRoutes = allRoutes(tree).map(route => changed.get(route) ?? route)
-      try {
-        await studio.updateData(redirectsFile, (data) => {
-          const existing = Array.isArray(data.redirects) ? data.redirects as Redirect[] : []
-          return { ...data, redirects: mergeRedirects(existing, plan.redirects, liveRoutes) }
-        })
-      }
-      catch (cause) {
-        showError(`Gelukt, maar de doorverwijzing is niet opgeslagen: ${cause instanceof Error ? cause.message : String(cause)}. Voeg hem toe onder Doorverwijzingen.`)
-      }
-    }
-
-    // Wait until Studio's tree shows the renamed files, then re-render and keep focus on the page.
-    const node = findNode(tree, id)!
-    const newId = plan.redirects.find(r => r.from === node.route)?.to ?? id
-    const settled = () => {
-      const files = pageFiles(studio.root())
-      return plan.renames.every(r => files.includes(r.newFsPath))
-    }
-    const start = performance.now()
-    while (!settled() && performance.now() - start < 3000) {
-      await new Promise(resolve => setTimeout(resolve, 100))
-    }
+    // As before: a later warning replaces an earlier one (redirect over order).
+    if (result.warnings.length) showError(result.warnings[result.warnings.length - 1]!)
     await refresh()
     busy = false
     element.removeAttribute('aria-busy')
-    handleFor(newId)?.focus()
-    announce(describe(newId))
+    handleFor(result.newId)?.focus()
+    announce(describe(result.newId))
   }
 
   // Click: title opens the page in Studio's editor, handle toggles the move menu.
