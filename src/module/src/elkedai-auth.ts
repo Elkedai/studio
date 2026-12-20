@@ -1,7 +1,8 @@
 import type { Nuxt } from '@nuxt/schema'
-import { addServerHandler, addServerPlugin, addTemplate, hasNuxtModule } from '@nuxt/kit'
+import { addServerHandler, addServerPlugin, addTemplate, extendPages, hasNuxtModule } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions } from './module'
+import { authPaths } from './runtime/auth/paths'
 import { authRouteRules, authRuntimeDefaults, type ResolvedAuthOptions } from './elkedai-auth-config'
 
 /**
@@ -55,5 +56,20 @@ export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptio
   ]
   for (const [method, path, file] of routes) {
     addServerHandler({ method, route: path, handler: server(`routes/${file}`) })
+  }
+
+  if (auth.pages) {
+    const paths = authPaths(route)
+    const pages = [
+      { name: 'studio-auth-login', path: paths.login, file: 'inloggen' },
+      { name: 'studio-auth-forgot', path: paths.forgot, file: 'wachtwoord-vergeten' },
+      { name: 'studio-auth-set-password', path: paths.setPassword, file: 'wachtwoord-instellen' },
+    ]
+    extendPages((list) => {
+      for (const page of pages) {
+        // No site layout (AuthLayout is the whole page); `sitemap: false`: @nuxtjs/sitemap leaves them out.
+        list.push({ name: page.name, path: page.path, file: runtime(`./pages/elkedai-auth/${page.file}.vue`), meta: { layout: false, sitemap: false } })
+      }
+    })
   }
 }
