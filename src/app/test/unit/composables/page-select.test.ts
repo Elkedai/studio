@@ -17,9 +17,9 @@ const tabCalls: string[] = []
 let tabHook = () => {}
 vi.mock('../../../src/composables/useEditorTabs', () => ({
   useEditorTabs: () => ({ activateBody: () => {
-      tabCalls.push('activateBody')
-      tabHook()
-    } }),
+    tabCalls.push('activateBody')
+    tabHook()
+  } }),
 }))
 
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/click-to-edit/${name}.md`, import.meta.url), 'utf8')
