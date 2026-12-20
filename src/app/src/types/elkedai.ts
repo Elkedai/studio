@@ -28,7 +28,14 @@ export interface ElkedaiNavGroup {
   items: ElkedaiNavItem[]
 }
 
+export interface ElkedaiEditorTabsConfig {
+  tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string }[]
+  fieldTabs?: Record<string, string>
+}
+
 export interface ElkedaiOptions {
+  /** Editor tabs per collection name, used when the collection schema root carries no tabs. See the module option. */
+  editorTabs?: Record<string, ElkedaiEditorTabsConfig>
   /** The site logs users in itself; see the module option. */
   customAuth?: boolean
   /** Git reads and commits go through the server; the browser has no token. See the module option. */

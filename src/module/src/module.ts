@@ -156,6 +156,15 @@ interface GitLabRepositoryOptions extends RepositoryOptions {
 
 export interface ElkedaiOptions {
   /**
+   * Editor tabs per collection name (`{ tabs, fieldTabs? }`, same shape as `$content.editor` on the schema root).
+   * Used when the collection schema root carries no tabs: Nuxt Content drops root-level editor options of
+   * `type: 'page'` collections, so tab lists must come from here. Per-field `$content.editor.tab` still works.
+   */
+  editorTabs?: Record<string, {
+    tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string }[]
+    fieldTabs?: Record<string, string>
+  }>
+  /**
    * Built-in Studio login: e-mail + password with an e-mail code, users, Mijn account, password reset, rate limits,
    * login pages under `route` and the `studio-user-invite` CLI. Implies `customAuth`. See README "Login en gebruikers".
    */

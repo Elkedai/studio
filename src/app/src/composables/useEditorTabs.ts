@@ -16,7 +16,7 @@ export const useEditorTabs = createSharedComposable(() => {
 
   const layout = computed(() => {
     if (!collection.value) return null
-    return resolveEditorTabs(collection.value.schema as Draft07, collection.value.name)
+    return resolveEditorTabs(collection.value.schema as Draft07, collection.value.name, host.meta.elkedai?.editorTabs?.[collection.value.name])
   })
 
   const active = computed<string>({

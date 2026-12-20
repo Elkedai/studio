@@ -37,6 +37,26 @@ describe('resolveEditorTabs', () => {
     expect(resolveEditorTabs(schemaOf({ tabs }, {}), 'missing')).toBeNull()
   })
 
+  it('uses the config fallback when the schema root has no tabs', () => {
+    const fallback = { tabs: [{ key: 'inhoud', label: 'Inhoud', body: true }, { key: 'relaties', label: 'Relaties' }], fieldTabs: { title: 'inhoud' } }
+    const l = resolveEditorTabs(schemaOf(undefined, { title: field(), related: field('relaties') }), 'pages', fallback)!
+    expect(l.bodyKey).toBe('inhoud')
+    expect(l.tabs.find(t => t.key === 'inhoud')!.fields).toEqual(['title'])
+    expect(l.tabs.find(t => t.key === 'relaties')!.fields).toEqual(['related'])
+  })
+
+  it('schema root tabs win over the fallback', () => {
+    const fallback = { tabs: [{ key: 'other', label: 'Other' }] }
+    const l = resolveEditorTabs(schemaOf({ tabs }, { intro: field('inhoud') }), 'pages', fallback)!
+    expect(l.tabs.some(t => t.key === 'other')).toBe(false)
+    expect(l.tabs.find(t => t.key === 'inhoud')!.fields).toEqual(['intro'])
+  })
+
+  it('returns null without root tabs and without fallback', () => {
+    expect(resolveEditorTabs(schemaOf(undefined, { intro: field() }), 'pages', undefined)).toBeNull()
+    expect(resolveEditorTabs(schemaOf(undefined, { intro: field() }), 'pages', { tabs: [] })).toBeNull()
+  })
+
   it('puts fields in their tab, in schema order', () => {
     const l = resolveEditorTabs(schemaOf({ tabs }, { intro: field('inhoud'), related: field('relaties') }), 'pages')!
     expect(l.tabs.find(t => t.key === 'inhoud')!.fields).toEqual(['intro'])

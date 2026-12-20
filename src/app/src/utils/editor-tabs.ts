@@ -8,19 +8,25 @@ export interface EditorTabsLayout { tabs: EditorTab[], bodyKey: string }
 interface WithEditor { $content?: { editor?: TabsEditorOptions } }
 interface TabsEditorOptions { tabs?: EditorTabConfig[], fieldTabs?: Record<string, string>, hidden?: boolean, tab?: string }
 
+export interface EditorTabsFallback { tabs: EditorTabConfig[], fieldTabs?: Record<string, string> }
+
 /**
  * Resolves the editor tabs of a collection from its Draft07 schema.
- * Returns null when the collection defines no `tabs` (legacy single-block layout).
+ * Tabs on the schema root win; otherwise `fallback` (the `elkedai.editorTabs` config for this collection) is used,
+ * because Nuxt Content drops root-level editor options of page collections.
+ * Returns null when neither defines `tabs` (legacy single-block layout).
  */
-export function resolveEditorTabs(schema: Draft07, collectionName: string): EditorTabsLayout | null {
+export function resolveEditorTabs(schema: Draft07, collectionName: string, fallback?: EditorTabsFallback): EditorTabsLayout | null {
   const def = schema?.definitions?.[collectionName]
-  const root = (def as WithEditor | undefined)?.$content?.editor
-  const configs = root?.tabs
-  if (!def || !root || !Array.isArray(configs) || configs.length === 0) {
+  if (!def) return null
+  const root = (def as WithEditor).$content?.editor
+  const fromSchema = Array.isArray(root?.tabs) && root.tabs.length > 0
+  const configs = fromSchema ? root!.tabs! : fallback?.tabs
+  if (!Array.isArray(configs) || configs.length === 0) {
     return null
   }
 
-  const fieldTabs = root.fieldTabs ?? {}
+  const fieldTabs = (fromSchema ? root!.fieldTabs : fallback?.fieldTabs) ?? {}
   const bodyKey = (configs.find(t => t.body) ?? configs[0]!).key
   const tabs: EditorTab[] = configs.map(config => ({ ...config, fields: [] }))
   const known = new Set(configs.map(t => t.key))
