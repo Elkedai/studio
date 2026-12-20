@@ -1,7 +1,7 @@
 import type { Draft07 } from '@nuxt/content'
 import { HIDDEN_CONTENT_KEYS } from './form'
 
-export interface EditorTabConfig { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string }
+export interface EditorTabConfig { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string }
 export interface EditorTab extends EditorTabConfig { fields: string[] }
 export interface EditorTabsLayout { tabs: EditorTab[], bodyKey: string }
 

@@ -25,6 +25,7 @@ import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { createPageSelectBinding } from '../../../composables/usePageSelect'
 import { useEditorTabs } from '../../../composables/useEditorTabs'
 import { useAI } from '../../../composables/useAI'
+import { useStorage } from '@vueuse/core'
 import { findFrontmatterNode, setFrontmatter } from '../../../utils/tiptap/frontmatter-node'
 
 const props = defineProps({
@@ -46,6 +47,9 @@ const { layout: tabsLayout, active: activeTab } = useEditorTabs()
 const activeTabConfig = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value))
 const activeTabFields = computed(() => activeTabConfig.value?.fields ?? [])
 const collection = computed(() => host.collection.getByFsPath(props.draftItem.fsPath))
+// Body tab fields (e.g. a hero) form one collapsible group above the content; open/closed is remembered.
+const isBodyTab = computed(() => Boolean(tabsLayout.value && activeTab.value === tabsLayout.value.bodyKey))
+const bodyFieldsCollapsed = useStorage('studio-body-fields-collapsed', false)
 // Same rule as the frontmatter NodeView: no page settings for AI context files (.studio folder).
 const ai = useAI(host)
 const isAIContextFile = computed(() => Boolean(ai.enabled && ai.contextFolder && props.draftItem.fsPath.startsWith(ai.contextFolder)))
@@ -246,9 +250,53 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         <div
           v-if="activeTabFields.length && tabFrontmatter && collection && !isAIContextFile"
           data-slot="page-fields"
-          class="px-4 pt-3 pb-4"
+          :class="isBodyTab ? 'px-4 pt-4' : 'px-4 pt-3 pb-4'"
         >
+          <!-- Body tab: its fields are one collapsible group styled like the content blocks below. -->
+          <div
+            v-if="isBodyTab"
+            data-slot="body-fields"
+            class="rounded-[0.625rem] border border-default bg-default px-3 py-2.5"
+          >
+            <button
+              type="button"
+              class="group flex w-full min-h-7 items-center gap-2 -mx-1 px-1 rounded-md hover:bg-muted/50 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :aria-expanded="!bodyFieldsCollapsed"
+              aria-controls="elk-body-fields"
+              data-slot="body-fields-toggle"
+              @click="bodyFieldsCollapsed = !bodyFieldsCollapsed"
+            >
+              <UIcon
+                aria-hidden="true"
+                :name="bodyFieldsCollapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
+                class="size-3.5 text-muted group-hover:text-default transition-colors duration-150"
+              />
+              <span class="text-[13px] font-medium text-default">
+                {{ activeTabConfig?.fieldsLabel || activeTabConfig?.label }}
+              </span>
+              <UBadge
+                color="neutral"
+                variant="subtle"
+                size="xs"
+              >
+                {{ $t('studio.tiptap.element.props.fieldsCount', activeTabFields.length) }}
+              </UBadge>
+            </button>
+            <div
+              v-show="!bodyFieldsCollapsed"
+              id="elk-body-fields"
+              class="mt-1 ml-3.5 pl-3 pt-2 pb-1 border-l border-muted"
+            >
+              <FormSchemaBased
+                v-model="tabFrontmatter"
+                :collection-name="collection.name"
+                :schema="collection.schema as Draft07"
+                :fields="activeTabFields"
+              />
+            </div>
+          </div>
           <FormSchemaBased
+            v-else
             v-model="tabFrontmatter"
             :collection-name="collection.name"
             :schema="collection.schema as Draft07"

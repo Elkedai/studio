@@ -50,7 +50,11 @@ const shouldShowFrontmatter = computed(() => {
 </script>
 
 <template>
-  <NodeViewWrapper as="div">
+  <!-- Elkedai: with editor tabs the fields live in the tab panel; hide the wrapper so no empty block card shows. -->
+  <NodeViewWrapper
+    as="div"
+    :style="tabsLayout ? { display: 'none' } : undefined"
+  >
     <div
       v-if="!tabsLayout && shouldShowFrontmatter"
       class="group mt-4 mb-3 transition-all duration-150"

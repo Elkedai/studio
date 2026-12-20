@@ -29,7 +29,7 @@ export interface ElkedaiNavGroup {
 }
 
 export interface ElkedaiEditorTabsConfig {
-  tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string }[]
+  tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string }[]
   fieldTabs?: Record<string, string>
 }
 
