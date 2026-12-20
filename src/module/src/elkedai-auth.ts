@@ -1,5 +1,5 @@
 import type { Nuxt } from '@nuxt/schema'
-import { addServerHandler, addServerPlugin, addTemplate, extendPages, hasNuxtModule } from '@nuxt/kit'
+import { addServerHandler, addServerPlugin, extendPages, hasNuxtModule } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions } from './module'
 import { authPaths } from './runtime/auth/paths'
@@ -26,11 +26,12 @@ export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptio
   nuxt.options.routeRules = defu(nuxt.options.routeRules, authRouteRules(route))
 
   // Links in mails use nuxt-site-config's url when the site has it (comes with @nuxtjs/sitemap and robots).
-  addTemplate({
-    filename: 'studio-elkedai-site-config.mjs',
-    getContents: () => hasNuxtModule('nuxt-site-config', nuxt)
+  // A Nitro virtual module: server code may not import `#build/*` templates.
+  nuxt.hook('nitro:config', (nitroConfig) => {
+    nitroConfig.virtual ||= {}
+    nitroConfig.virtual['#studio-elkedai/site-config'] = hasNuxtModule('nuxt-site-config', nuxt)
       ? `export { getSiteConfig } from '#site-config/server/composables/getSiteConfig'`
-      : `export const getSiteConfig = () => ({})`,
+      : `export const getSiteConfig = () => ({})`
   })
 
   const server = (path: string) => runtime(`./server/elkedai-auth/${path}`)

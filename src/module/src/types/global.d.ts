@@ -31,7 +31,7 @@ declare module '#build/studio-assets' {
   export const externalAssetsStorage: Storage | null
 }
 
-declare module '#build/studio-elkedai-site-config' {
+declare module '#studio-elkedai/site-config' {
   import type { H3Event } from 'h3'
 
   export function getSiteConfig(event: H3Event): { url?: string }
