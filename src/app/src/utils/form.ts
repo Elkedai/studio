@@ -47,6 +47,8 @@ function editorDisplayFromContent(
   return result
 }
 
+export const HIDDEN_CONTENT_KEYS = ['id', 'contentId', 'weight', 'stem', 'extension', 'path', 'meta', 'body']
+
 export const buildFormTreeFromSchema = (treeKey: string, schema: Draft07): FormTree => {
   if (!schema || !schema.definitions || !schema.definitions[treeKey]) {
     return {}
@@ -106,8 +108,7 @@ export const buildFormTreeFromSchema = (treeKey: string, schema: Draft07): FormT
       if (def.type === 'object' && def.properties) {
         const children = Object.keys(def.properties).reduce((acc, key) => {
           // Hide content internal keys
-          const hiddenKeys = ['id', 'contentId', 'weight', 'stem', 'extension', 'path', 'meta', 'body']
-          if (hiddenKeys.includes(key) || def.properties![key]!.$content?.editor?.hidden) {
+          if (HIDDEN_CONTENT_KEYS.includes(key) || def.properties![key]!.$content?.editor?.hidden) {
             return acc
           }
 
