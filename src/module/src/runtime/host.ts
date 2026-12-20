@@ -5,8 +5,9 @@ import type { ContentDatabaseAdapter } from '../types/content'
 import { getCollectionByFilePath, generateIdFromFsPath, generateRecordDeletion, generateRecordInsert, generateFsPathFromId, getCollectionById } from './utils/collection'
 import { applyCollectionSchema, isDocumentMatchingContent, documentFromContent, contentFromDocument, areDocumentsEqual, pickReservedKeysFromDocument, cleanDataKeys, keptHiddenKeys, sanitizeDocumentTree, markdownRootFromComarkTree, isComarkTree, ensureComarkBody } from './utils/document'
 import { getHostStyles, getSidebarWidth, adjustFixedElements } from './utils/sidebar'
-import { highlightSection, clearSectionHighlight } from './utils/section-highlight'
+import { highlightSection, clearSectionHighlight, showHoverOutline, setHoverLabel, clearHoverOutline } from './utils/section-highlight'
 import { previewDocument } from './utils/preview-document'
+import { resolvePageElements, describePageTarget, caretOffsetIn, rectInTopWindow, targetElement, textFingerprint, type PageSelectPayload, type PageTarget } from './utils/page-click'
 import type { StudioHost, StudioUser, DatabaseItem, MediaItem, Repository } from 'nuxt-studio/app'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 // @ts-expect-error queryCollection is not defined in .nuxt/imports.d.ts
@@ -77,8 +78,145 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
   const sanitizeOptions = { keepKeys: keptHiddenKeys(studioConfig.elkedai) }
   let shellOffsets: { left: number, top: number } | null = null
   let lastHighlight: [string, number, number, string] | null = null
+  /** Document the page click/hover listeners are bound to (page itself or device preview iframe). */
+  let pageListenersDocument: Document | null = null
+  let hoveredElement: Element | null = null
   const aiConfig = studioConfig.ai
   const mediaConfig = studioConfig.media
+
+  let cachedHighlightColor: string | null = null
+  /** Brand colour for outlines, resolved once (config does not change during a session). */
+  function highlightColor(): string {
+    if (cachedHighlightColor) return cachedHighlightColor
+    const brand = studioConfig.elkedai?.brandColor
+    if (typeof brand !== 'string' || !CSS.supports('color', brand)) return (cachedHighlightColor = '#111827')
+    // Resolve named/hsl colours to rgb() so the label text colour can be picked by contrast.
+    const probe = document.createElement('span')
+    probe.style.color = brand
+    document.body.appendChild(probe)
+    const resolved = getComputedStyle(probe).color
+    probe.remove()
+    return (cachedHighlightColor = resolved || brand)
+  }
+
+  /**
+   * Stored bodies for hover labels, per content id. Dropped when the site's data refreshes
+   * (`app:data:refresh`: dev HMR content updates and production re-renders after a draft
+   * change) and when a document is written or deleted through the host.
+   */
+  const hoverBodies = new Map<string, Promise<unknown>>()
+
+  function fsPathFromContentId(id: string): string {
+    const collection = getCollectionById(id, useContentCollections())
+    const source = getCollectionSourceById(id, collection.source)
+    return generateFsPathFromId(id, source!)
+  }
+
+  // Click-to-edit: a click on a labelled element of the page opens that spot in the editor
+  // (hook `studio:page:select`, handled by the Studio app). Unlabelled elements (header, menu,
+  // footer, form fields) and modified/non-primary clicks pass through untouched.
+  function onPageClick(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const start = event.target as Element | null
+    if (!start || typeof start.closest !== 'function') return
+    const found = resolvePageElements(start)
+    if (!found) return
+    const { target } = found
+    let fsPath: string
+    try {
+      fsPath = fsPathFromContentId(target.fileId)
+    }
+    catch (error) {
+      console.warn('[nuxt-studio] click-to-edit: no file for', target.fileId, error)
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+
+    const element = targetElement(found)
+    // Caret offset only for text: slot text (relative to the slot wrapper) and prose nodes
+    // (relative to the element that supplied the path). Prop fields (image, button) get none.
+    const offsetContainer = target.field
+      ? (target.field.startsWith('slot:') ? found.field : undefined)
+      : found.node
+    const offset = offsetContainer ? caretOffsetIn(offsetContainer, event.clientX, event.clientY) : undefined
+    const text = textFingerprint(offsetContainer)
+    const payload: PageSelectPayload = {
+      fsPath,
+      path: target.path,
+      ...(target.field ? { field: target.field } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+      ...(text !== undefined ? { text } : {}),
+      ...(target.link ? { link: target.link, base: element.ownerDocument.baseURI } : {}),
+      rect: rectInTopWindow(element),
+    }
+    clearHoverOutline()
+    hoveredElement = null
+    // @ts-expect-error studio:page:select is not defined in types
+    useNuxtApp().hooks.callHook('studio:page:select', payload)
+  }
+
+  async function hoverLabel(target: PageTarget, element: Element): Promise<string> {
+    const components = meta.components.list.value
+    let body = hoverBodies.get(target.fileId)
+    if (!body) {
+      const collection = getCollectionById(target.fileId, useContentCollections())
+      const query: Promise<unknown> = useContentCollectionQuery(collection.name).where('id', '=', target.fileId).first()
+        .then((item: { body?: unknown } | null) => item?.body)
+      hoverBodies.set(target.fileId, query)
+      // A failed lookup is not cached.
+      query.catch(() => hoverBodies.delete(target.fileId))
+      body = query
+    }
+    return describePageTarget(await body, target.path, target.field, components, element.tagName)
+  }
+
+  function onPageHover(event: MouseEvent) {
+    const start = event.target as Element | null
+    const found = start && typeof start.closest === 'function' ? resolvePageElements(start) : null
+    if (!found) {
+      clearHoverOutline()
+      hoveredElement = null
+      return
+    }
+    const { target } = found
+    const element = targetElement(found)
+    if (element === hoveredElement) return
+    hoveredElement = element
+    // Readable fallback right away; the block/field names follow from the stored body.
+    showHoverOutline(element, describePageTarget(undefined, target.path, target.field, [], element.tagName), highlightColor())
+    hoverLabel(target, element)
+      .then(label => setHoverLabel(element, label))
+      // Keep the fallback label, but say why.
+      .catch(error => console.warn('[nuxt-studio] click-to-edit hover label', error))
+  }
+
+  function onPageLeave() {
+    clearHoverOutline()
+    hoveredElement = null
+  }
+
+  /** Binds to the current preview document once; moves along when that document changes. */
+  function bindPageListeners() {
+    const target = previewDocument()
+    if (target === pageListenersDocument) return
+    unbindPageListeners()
+    target.addEventListener('click', onPageClick, true)
+    target.addEventListener('mouseover', onPageHover, true)
+    target.documentElement.addEventListener('mouseleave', onPageLeave)
+    pageListenersDocument = target
+  }
+
+  function unbindPageListeners() {
+    if (pageListenersDocument) {
+      pageListenersDocument.removeEventListener('click', onPageClick, true)
+      pageListenersDocument.removeEventListener('mouseover', onPageHover, true)
+      pageListenersDocument.documentElement?.removeEventListener('mouseleave', onPageLeave)
+    }
+    pageListenersDocument = null
+    clearHoverOutline()
+    hoveredElement = null
+  }
 
   const host: StudioHost = {
     meta: {
@@ -156,6 +294,10 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         // @ts-expect-error studio:document:edit is not defined in types
         useNuxtApp().hooks.hook('studio:document:edit', fn)
       },
+      requestPageSelect: (fn: (payload: PageSelectPayload) => void) => {
+        // @ts-expect-error studio:page:select is not defined in types
+        useNuxtApp().hooks.hook('studio:page:select', fn)
+      },
     },
     ui: {
       colorMode,
@@ -163,6 +305,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         document.body.setAttribute('data-studio-active', 'true')
       },
       deactivateStudio: () => {
+        unbindPageListeners()
         clearSectionHighlight()
         document.body.removeAttribute('data-studio-active')
         host.ui.collapseSidebar()
@@ -189,16 +332,16 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         const target = previewDocument()
         const resolveWrapper = () => Array.from(target.querySelectorAll('[data-content-id]'))
           .find(el => el.getAttribute('data-content-id') === id) ?? null
-        const brand = studioConfig.elkedai?.brandColor
-        const color = typeof brand === 'string' && CSS.supports('color', brand) ? brand : '#111827'
-        highlightSection(resolveWrapper, index, count, label, color, target)
+        highlightSection(resolveWrapper, index, count, label, highlightColor(), target)
       },
       clearSectionHighlight: () => {
         lastHighlight = null
         clearSectionHighlight()
       },
       // The site moved to another document (device preview opened, closed or loaded a page): outline again there.
+      // Also moves the click-to-edit listeners along.
       refreshSectionHighlight: () => {
+        bindPageListeners()
         if (lastHighlight) host.ui.highlightSection(...lastHighlight)
       },
       // Elkedai shell: offsets of the site (main nav + panel, top bar), or null for the plain sidebar.
@@ -293,6 +436,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
           }
 
           const id = generateIdFromFsPath(fsPath, collectionInfo)
+          hoverBodies.delete(id)
 
           // Convert MarkdownDocument body back to MarkdownRoot before storing in DB
           const body = (document as DatabaseItem).body
@@ -312,6 +456,7 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
           }
 
           const id = generateIdFromFsPath(fsPath, collection)
+          hoverBodies.delete(id)
 
           await useContentDatabaseAdapter(collection.name).exec(generateRecordDeletion(collection, id))
         },
@@ -426,6 +571,8 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
 
   ;(async () => {
     host.ui.activateStudio()
+    ;(window as unknown as { __nuxtStudioLabels?: boolean }).__nuxtStudioLabels = true
+    window.dispatchEvent(new Event('nuxt-studio:labels'))
     // TODO: ensure logic is enough and all collections are registerded
     ensure(() => useContent().queryCollection !== void 0, 500)
       // .then(() => useContentCollectionQuery("docs").first())
@@ -438,24 +585,8 @@ export function useStudioHost(user: StudioUser, repository: Repository): StudioH
         return meta.fetch()
       })
 
-    document.body.addEventListener('dblclick', (event: MouseEvent) => {
-      let element = event.target as HTMLElement
-      while (element) {
-        if (element.getAttribute('data-content-id')) {
-          break
-        }
-        element = element.parentElement as HTMLElement
-      }
-      if (element) {
-        const id = element.getAttribute('data-content-id')!
-        const collection = getCollectionById(id, useContentCollections())
-        const source = getCollectionSourceById(id, collection.source)
-        const fsPath = generateFsPathFromId(id, source!)
-
-        // @ts-expect-error studio:document:edit is not defined in types
-        useNuxtApp().hooks.callHook('studio:document:edit', fsPath)
-      }
-    })
+    bindPageListeners()
+    useNuxtApp().hooks.hook('app:data:refresh', () => hoverBodies.clear())
     // Initialize styles
     host.ui.updateStyles()
   })()

@@ -1,4 +1,4 @@
-import type { JSONContent } from '@tiptap/core'
+import type { AnyExtension, JSONContent } from '@tiptap/core'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
@@ -18,9 +18,9 @@ const STUDIO_EDITOR_EXTENSIONS = [
   ...createStudioExtensions(),
 ]
 
-export function createEditor(json: JSONContent): Editor {
+export function createEditor(json: JSONContent, extensions: AnyExtension[] = []): Editor {
   return new Editor({
-    extensions: STUDIO_EDITOR_EXTENSIONS,
+    extensions: [...STUDIO_EDITOR_EXTENSIONS, ...extensions],
     content: json,
   })
 }

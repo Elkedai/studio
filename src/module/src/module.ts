@@ -1,4 +1,4 @@
-import { defineNuxtModule, createResolver, addPlugin, addTypeTemplate, extendViteConfig, addServerHandler, addServerImports, useLogger, hasNuxtModule } from '@nuxt/kit'
+import { defineNuxtModule, createResolver, addPlugin, addTypeTemplate, extendViteConfig, addServerHandler, addServerImports, addImports, useLogger, hasNuxtModule } from '@nuxt/kit'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defu } from 'defu'
@@ -568,6 +568,11 @@ export default defineNuxtModule<ModuleOptions>({
         '',
       ].join('\n'),
     })
+
+    addImports([
+      { name: 'useStudioLabels', from: runtime('./composables/useStudioLabels') },
+      { name: 'studioField', from: runtime('./composables/useStudioLabels') },
+    ])
 
     addServerImports([
       {

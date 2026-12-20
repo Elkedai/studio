@@ -100,7 +100,8 @@ export const useTree = (type: StudioFeature, host: StudioHost, draft: ReturnType
     return true
   }
 
-  async function selectItemByFsPath(fsPath: string) {
+  // `navigate: false`: the page is already on screen (click-to-edit), do not follow the file's route.
+  async function selectItemByFsPath(fsPath: string, { navigate = true }: { navigate?: boolean } = {}) {
     const treeItem = findItemFromFsPath(tree.value, fsPath)
 
     if (!treeItem) {
@@ -110,7 +111,7 @@ export const useTree = (type: StudioFeature, host: StudioHost, draft: ReturnType
 
     if (treeItem.fsPath === currentItem.value.fsPath) return
 
-    await select(treeItem)
+    await select(treeItem, { navigate })
   }
 
   async function selectParentByFsPath(fsPath: string) {

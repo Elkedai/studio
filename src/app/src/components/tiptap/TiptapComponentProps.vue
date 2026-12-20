@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, unref, onMounted } from 'vue'
+import { ref, computed, unref, onMounted, watch } from 'vue'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { PropType } from 'vue'
 import { pascalCase, titleCase, kebabCase, flatCase } from 'scule'
@@ -25,7 +25,14 @@ const props = defineProps({
     type: Object as PropType<ComponentMeta>,
     default: undefined,
   },
+  /** Prop whose field gets the focus (click-to-edit). */
+  focusProp: {
+    type: String,
+    default: undefined,
+  },
 })
+
+const emit = defineEmits<{ focused: [] }>()
 
 const { host } = useStudio()
 
@@ -48,6 +55,21 @@ onMounted(() => {
   const tree = componentMeta.value ? buildFormTreeFromProps(unref(props.node), componentMeta.value) : {}
   formTree.value = normalizePropsTree(tree)
 })
+
+// Click-to-edit: focus the first control of the requested prop's field (field roots carry `data-prop`);
+// the popover container (tabindex -1) when the field is missing.
+const root = ref<HTMLElement | null>(null)
+const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const samePropName = (a: string, b: string) => kebabCase(a.replace(/^:/, '')) === kebabCase(b.replace(/^:/, ''))
+
+watch([() => props.focusProp, () => Object.keys(formTree.value).length, root], ([prop, count, element]) => {
+  if (!prop || !count || !element) return
+  const field = [...element.querySelectorAll<HTMLElement>('[data-prop]')].find(item => samePropName(item.dataset.prop!, prop))
+  // No such field: focus the popover itself, never a different field.
+  const control = field?.querySelector<HTMLElement>(FOCUSABLE) ?? element
+  control.focus()
+  emit('focused')
+}, { flush: 'post' })
 
 // Wrapped form tree for FormSection
 const formTreeWithValues = computed<FormTree | null>(() => {
@@ -180,7 +202,9 @@ function normalizePropsTree(tree: FormTree): FormTree {
 
 <template>
   <div
-    class="p-3 min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative"
+    ref="root"
+    tabindex="-1"
+    class="p-3 min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
     @click.stop
   >
     <!-- Header -->
@@ -193,9 +217,12 @@ function normalizePropsTree(tree: FormTree): FormTree {
 
     <!-- Props list -->
     <template v-if="formTreeWithValues">
+      <!-- data-prop falls through to the field's root element (no wrapper: the theme styles fields as direct
+           children of this popover, see elkedai-theme.css). -->
       <FormSection
         v-for="formItem in Object.values(formTreeWithValues[componentName].children || {}).filter(item => !item.hidden)"
         :key="formItem.id"
+        :data-prop="formItem.key"
         :model-value="formTreeWithValues"
         :form-item="formItem"
         @update:model-value="updateFormTree"

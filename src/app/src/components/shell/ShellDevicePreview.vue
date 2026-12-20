@@ -10,6 +10,8 @@ import { deviceLayout, SHELL_DEVICES, SHELL_TOPBAR_HEIGHT } from '../../utils/sh
 // (real breakpoints; scaled as a whole when it does not fit), in an Apple-style frame: a phone with Dynamic Island
 // and status bar, a tablet, or a Safari-like browser window. In dev mode content edits reach the iframe through
 // Nuxt Content's live reload; Studio itself does not start inside the iframe (see utils/frame.ts in the module).
+// Click-to-edit listeners bind when the framed page reports its labels are on (nuxt-studio-frame-labels, before
+// images finish loading) and again on load; the host binds a document only once.
 
 const { device, orientation, previewPath, navWidth, panelOpen } = useShell()
 const { sidebarWidth } = useSidebar()
@@ -109,6 +111,7 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
           class="absolute top-0 left-0 block border-0 origin-top-left"
           :style="{ width: px(layout.viewport.width), height: px(layout.viewport.height), transform: `scale(${layout.scale})` }"
           @load="host.ui.refreshSectionHighlight()"
+          @nuxt-studio-frame-labels="host.ui.refreshSectionHighlight()"
         />
       </div>
     </div>
@@ -215,6 +218,7 @@ const radius = (value: number) => px(Math.round(value * Math.max(0.6, layout.val
               transform: `scale(${layout.scale})`,
             }"
             @load="host.ui.refreshSectionHighlight()"
+            @nuxt-studio-frame-labels="host.ui.refreshSectionHighlight()"
           />
         </div>
       </div>

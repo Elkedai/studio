@@ -7,6 +7,7 @@ import * as locales from '@nuxt/ui/locale'
 import { showStudioTabs } from './utils/breadcrumb'
 import { brandColorCss } from './utils/brand'
 import elkedaiTheme from './assets/css/elkedai-theme.css?raw'
+import ShellPageLinkMenu from './components/shell/ShellPageLinkMenu.vue'
 
 const { host, ui, isReady, context, documentTree } = useStudio()
 const { location, preferences } = useStudioState()
@@ -189,6 +190,9 @@ router.beforeEach((to, from) => {
           />
         </UFieldGroup>
       </div>
+
+      <!-- Click-to-edit: "Bewerken / Naar pagina" for a link clicked on the page. -->
+      <ShellPageLinkMenu />
 
       <div ref="appPortal" />
     </UApp>

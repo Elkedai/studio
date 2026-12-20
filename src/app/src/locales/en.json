@@ -446,6 +446,11 @@
     },
     "content": {
       "initialMarkdownContent": "# {title} file"
+    },
+    "pageSelect": {
+      "edit": "Edit",
+      "navigate": "Go to page",
+      "menuLabel": "Link on the page"
     }
   }
 }

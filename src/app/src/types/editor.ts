@@ -22,6 +22,8 @@ export interface StudioSlotMeta {
 }
 
 export interface StudioComponentMeta<Props = unknown> {
+  /** Name shown when a click on the page selects this whole block. */
+  label?: string
   props?: StudioFieldsMeta<Props>
   slots?: Record<string, StudioSlotMeta>
 }

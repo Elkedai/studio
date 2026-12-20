@@ -2,6 +2,8 @@
 // One overlay element in the document the site is shown in (the page itself, or the device preview's iframe),
 // never catching clicks.
 
+import { readableTextOn } from './page-click'
+
 let overlay: HTMLDivElement | null = null
 let target: Element | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -39,10 +41,10 @@ function position() {
   overlay.style.height = `${rect.height}px`
 }
 
-function createOverlay(color: string): HTMLDivElement {
-  const box = doc.createElement('div')
+function createOverlay(color: string, inDocument: Document = doc): HTMLDivElement {
+  const box = inDocument.createElement('div')
   // Studio's own UI (panels, popovers) must stay above the outline: lift its element into a layer over it.
-  const studio = doc.querySelector<HTMLElement>('nuxt-studio')
+  const studio = inDocument.querySelector<HTMLElement>('nuxt-studio')
   if (studio) Object.assign(studio.style, { position: 'relative', zIndex: '2147483001' })
   box.setAttribute('data-studio-highlight', '')
   box.setAttribute('aria-hidden', 'true')
@@ -53,9 +55,11 @@ function createOverlay(color: string): HTMLDivElement {
     outline: `2px dashed color-mix(in srgb, ${color} 55%, transparent)`,
     outlineOffset: '4px',
     borderRadius: '4px',
+    // Light halo so the outline (and label) stay visible on dark images.
+    filter: 'drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)',
     zIndex: '2147483000',
   })
-  const label = doc.createElement('span')
+  const label = inDocument.createElement('span')
   Object.assign(label.style, {
     position: 'absolute',
     top: '-30px',
@@ -63,7 +67,8 @@ function createOverlay(color: string): HTMLDivElement {
     padding: '2px 8px',
     borderRadius: '4px',
     background: color,
-    color: '#fff',
+    // Black or white, whichever reaches 4.5:1 on the (brand) colour.
+    color: readableTextOn(color),
     font: '600 12px/18px system-ui, sans-serif',
     whiteSpace: 'nowrap',
   })
@@ -157,4 +162,55 @@ export function clearSectionHighlight() {
   overlay?.remove()
   overlay = null
   target = null
+}
+
+// Click-to-edit: outline with "Blok · veld" around the labelled element under the mouse.
+// Separate from the section outline above (both can show), same look, fixed to the viewport.
+
+let hover: { box: HTMLDivElement, element: Element } | null = null
+
+function positionHover() {
+  if (!hover) return
+  if (!hover.element.isConnected) {
+    clearHoverOutline()
+    return
+  }
+  const rect = hover.element.getBoundingClientRect()
+  Object.assign(hover.box.style, { top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px` })
+  // No room above the element (top of the viewport): put the label just inside it.
+  const label = hover.box.firstElementChild as HTMLElement
+  label.style.top = rect.top < 34 ? '4px' : '-30px'
+  label.style.left = rect.top < 34 ? '4px' : '-6px'
+}
+
+/** Shows (or moves) the hover outline around `element`, in the element's own document. */
+export function showHoverOutline(element: Element, label: string, color: string) {
+  const inDocument = element.ownerDocument
+  if (hover && hover.box.ownerDocument !== inDocument) clearHoverOutline()
+  if (!hover) {
+    const box = createOverlay(color, inDocument)
+    box.setAttribute('data-studio-hover', '')
+    box.style.position = 'fixed'
+    inDocument.body.appendChild(box)
+    hover = { box, element }
+    inDocument.defaultView?.addEventListener('scroll', positionHover, { passive: true, capture: true })
+    inDocument.defaultView?.addEventListener('resize', positionHover, { passive: true })
+  }
+  hover.element = element
+  hover.box.firstElementChild!.textContent = label
+  positionHover()
+}
+
+/** Updates the label of the current hover outline, if it is still around `element`. */
+export function setHoverLabel(element: Element, label: string) {
+  if (hover?.element === element) hover.box.firstElementChild!.textContent = label
+}
+
+export function clearHoverOutline() {
+  if (!hover) return
+  const view = hover.box.ownerDocument.defaultView
+  view?.removeEventListener('scroll', positionHover, { capture: true })
+  view?.removeEventListener('resize', positionHover)
+  hover.box.remove()
+  hover = null
 }

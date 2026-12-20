@@ -24,6 +24,25 @@ export * from './media'
 export * from './content'
 export * from './ai'
 
+/** Payload of the `studio:page:select` hook: a click on a labelled element of the page (click-to-edit). */
+export interface PageSelectPayload {
+  fsPath: string
+  /** Path of the clicked node in the stored body (for `slot:*` fields: the component's path). */
+  path: number[]
+  /** Prop name, or `slot:<name>`. */
+  field?: string
+  /** Characters from the start of the clicked text (prose node or slot wrapper). */
+  offset?: number
+  /** Trimmed text of the clicked prose node or slot wrapper (absent for prop fields). */
+  text?: string
+  /** `href` of the clicked link. */
+  link?: string
+  /** Base URL of the document the link is in (`baseURI`), to resolve a relative `link`. */
+  base?: string
+  /** Clicked element in top-window viewport coordinates. */
+  rect: { x: number, y: number, width: number, height: number }
+}
+
 export interface StudioHost {
   meta: {
     dev: boolean
@@ -68,6 +87,7 @@ export interface StudioHost {
     documentUpdate: (fn: (fsPath: string, type: 'remove' | 'update') => void) => void
     mediaUpdate: (fn: (fsPath: string, type: 'remove' | 'update') => void) => void
     requestDocumentEdit: (fn: (fsPath: string) => void) => void
+    requestPageSelect: (fn: (payload: PageSelectPayload) => void) => void
   }
   ui: {
     colorMode: 'light' | 'dark'

@@ -443,6 +443,11 @@
     },
     "content": {
       "initialMarkdownContent": "# Bestand {title}"
+    },
+    "pageSelect": {
+      "edit": "Bewerken",
+      "navigate": "Naar pagina",
+      "menuLabel": "Link op de pagina"
     }
   }
 }

@@ -13,6 +13,7 @@ import { documentStorage, mediaStorage, nullStorageDriver } from '../utils/stora
 import { useHooks } from './useHooks'
 import { useStudioState } from './useStudioState'
 import { useAI } from './useAI'
+import { onPageSelect } from './usePageSelect'
 
 export const useStudio = createSharedComposable(() => {
   const isReady = ref(false)
@@ -62,6 +63,13 @@ export const useStudio = createSharedComposable(() => {
 
     host.app.requestRerender()
     isReady.value = true
+
+    // Click-to-edit: a click on the page opens that spot in the editor (dev and production).
+    host.on.requestPageSelect((payload) => {
+      onPageSelect(payload, { context, documentTree, ui }).catch((error: unknown) => {
+        console.error('[nuxt-studio] click-to-edit failed', error)
+      })
+    })
 
     host.on.routeChange(async (to: RouteLocationNormalized, _from: RouteLocationNormalized) => {
       if (ui.isOpen.value && preferences.value.syncEditorAndRoute) {

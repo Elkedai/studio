@@ -7,6 +7,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { useStudio } from '../../../composables/useStudio'
 import { standardNuxtUIComponents } from '../../../utils/tiptap/editor'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
+import { propsFocusRequest } from '../../../composables/usePageSelect'
 
 const nodeProps = defineProps(nodeViewProps)
 
@@ -24,6 +25,26 @@ watch(openPropsPopover, (open) => {
   const pos = nodeProps.getPos()
   if (open && typeof pos === 'number') sectionHighlight.highlightAt(nodeProps.editor.state.doc, pos)
 })
+
+// Click-to-edit: a click on a prop field on the page (image, button) opens these properties
+// with that field focused.
+const focusProp = ref<string | null>(null)
+watch(propsFocusRequest, (request) => {
+  if (!request || request.pos !== nodeProps.getPos()) return
+  propsFocusRequest.value = null
+  focusProp.value = request.field
+  openPropsPopover.value = true
+}, { immediate: true })
+watch(openPropsPopover, (open) => {
+  if (!open) focusProp.value = null
+})
+
+// Reka focuses the first field on open: keep it away from the requested field.
+const popoverContent = {
+  onOpenAutoFocus: (event: Event) => {
+    if (focusProp.value) event.preventDefault()
+  },
+}
 
 const componentTag = computed(() => nodeProps.node.attrs.tag)
 const componentName = computed(() => titleCase(componentTag.value).replace(/^U /, ''))
@@ -155,7 +176,10 @@ function updateComponentProps(props: Record<string, unknown>) {
             />
           </UTooltip>
 
-          <UPopover v-model:open="openPropsPopover">
+          <UPopover
+            v-model:open="openPropsPopover"
+            :content="popoverContent"
+          >
             <UTooltip
               :text="$t('studio.tiptap.element.editProps')"
               :disabled="openPropsPopover"
@@ -175,6 +199,8 @@ function updateComponentProps(props: Record<string, unknown>) {
               <TiptapComponentProps
                 :node="node"
                 :update-props="updateComponentProps"
+                :focus-prop="focusProp ?? undefined"
+                @focused="focusProp = null"
               />
             </template>
           </UPopover>

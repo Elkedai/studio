@@ -3,7 +3,7 @@ import type { PropType } from 'vue'
 import type { JSONContent } from '@tiptap/vue-3'
 import type { MarkdownDocument } from 'comark'
 import type { DraftItem, DatabasePageItem } from '../../../types'
-import { ref, watch, computed, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useStudioState } from '../../../composables/useStudioState'
 import { comarkToTiptap } from '../../../utils/tiptap/comarkToTiptap'
@@ -20,6 +20,7 @@ import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
 import { nodeReference } from '../../../utils/tiptap/drag-handle-reference'
 import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
+import { createPageSelectBinding } from '../../../composables/usePageSelect'
 
 const props = defineProps({
   draftItem: {
@@ -87,9 +88,14 @@ const tiptapJSON = ref<JSONContent>()
 
 // Elkedai: outline the site section of the block being edited (studio.elkedai.highlight).
 const sectionHighlight = useSectionHighlight()
+// Click-to-edit: page clicks select in this editor once it shows the clicked file.
+const pageSelect = createPageSelectBinding()
+onBeforeUnmount(() => pageSelect.dispose())
+
 const editorExtensions = computed(() => [
   ...aiExtensions.value,
   DragHandleReset,
+  pageSelect.extension,
   ...(sectionHighlight.enabled ? [sectionHighlight.extension] : []),
 ])
 watch(() => props.draftItem.fsPath, fsPath => sectionHighlight.setFile(fsPath), { immediate: true })
@@ -141,6 +147,7 @@ watch(tiptapJSON, async (json) => {
 watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.status}`, async () => {
   const comarkTree = document.value!.body
   if (!comarkTree) return
+  const fsPath = props.draftItem.fsPath
   const newTiptapJSON = comarkToTiptap(comarkTree, { hasNuxtUI: hasNuxtUI.value })
 
   if (!tiptapJSON.value || JSON.stringify(newTiptapJSON) !== JSON.stringify(removeLastEmptyParagraph(tiptapJSON.value))) {
@@ -153,6 +160,10 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
       currentTiptap.value = JSON.parse(JSON.stringify(tiptapJSON.value))
     }
   }
+
+  // UEditor applies the new content in its own watcher: after this tick the editor shows `comarkTree`.
+  await nextTick()
+  if (props.draftItem.fsPath === fsPath) pageSelect.sync(fsPath, () => document.value?.body, () => isConverting)
 }, { immediate: true })
 </script>
 
