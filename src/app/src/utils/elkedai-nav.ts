@@ -39,3 +39,30 @@ export function visibleNav(groups: readonly ElkedaiNavGroup[], role: string | un
     .map(group => ({ ...group, items: filter(group.items) }))
     .filter(group => group.items.length)
 }
+
+/** A nav item with sub-items (a "section", Statamic-style: Collecties, Taxonomieën, Globals) by its label, or null. */
+export function findNavSection(groups: readonly ElkedaiNavGroup[], label: string): ElkedaiNavItem | null {
+  for (const group of groups) {
+    const item = group.items.find(candidate => candidate.label === label && candidate.children?.length)
+    if (item) return item
+  }
+  return null
+}
+
+/**
+ * The section whose sub-items the main nav shows (Statamic: only the current section is expanded): the one whose
+ * overview is open (`overview`, its label), else the one with an active sub-item. Null when no section is current.
+ */
+export function openNavSection(
+  groups: readonly ElkedaiNavGroup[],
+  isActive: (action: ElkedaiNavAction) => boolean,
+  overview?: string,
+): string | null {
+  if (overview && findNavSection(groups, overview)) return overview
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.children?.some(child => child.action && isActive(child.action))) return item.label
+    }
+  }
+  return null
+}

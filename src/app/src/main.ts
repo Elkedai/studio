@@ -14,6 +14,7 @@ import Review from './pages/review.vue'
 import Success from './pages/success.vue'
 import Error from './pages/error.vue'
 import Users from './pages/users.vue'
+import Section from './pages/section.vue'
 import { i18nPluralizationRulesMap } from './localizationRules/index.ts'
 
 if (typeof window !== 'undefined' && 'customElements' in window) {
@@ -60,6 +61,12 @@ if (typeof window !== 'undefined' && 'customElements' in window) {
               name: 'users',
               path: '/users',
               component: Users,
+            },
+            // Elkedai fork: overview of a nav section (Statamic-style, e.g. Collecties → list of collections).
+            {
+              name: 'section',
+              path: '/section/:label',
+              component: Section,
             },
           ],
           history: createMemoryHistory(),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { firstNavAction, resolveNavTarget, visibleNav } from '../../../src/utils/elkedai-nav'
+import { findNavSection, firstNavAction, openNavSection, resolveNavTarget, visibleNav } from '../../../src/utils/elkedai-nav'
 import type { TreeItem } from '../../../src/types'
 
 const dir = (fsPath: string) => ({ name: fsPath, fsPath, type: 'directory', prefix: null, children: [] }) as TreeItem
@@ -72,5 +72,46 @@ describe('visibleNav', () => {
   it('filters sub-items too and drops a parent without action left empty', () => {
     const nested = [{ label: 'G', items: [{ label: 'Parent', children: [{ label: 'Only admins', action: { type: 'users' as const }, roles: ['admin'] }] }] }]
     expect(visibleNav(nested, 'editor')).toEqual([])
+  })
+})
+
+describe('openNavSection', () => {
+  const pages = { type: 'folder' as const, name: 'collections/pages/nl' }
+  const faq = { type: 'folder' as const, name: 'taxonomies/faq/nl' }
+  const media = { type: 'media' as const }
+  const groups = [{
+    label: 'Content',
+    items: [
+      { label: 'Collecties', children: [{ label: 'Pagina\'s', action: pages }] },
+      { label: 'Taxonomieën', children: [{ label: 'FAQ', action: faq }] },
+      { label: 'Media', action: media },
+    ],
+  }]
+  const activeIs = (action: unknown) => (candidate: unknown) => candidate === action
+
+  it('opens the section whose sub-item is active', () => {
+    expect(openNavSection(groups, activeIs(faq))).toBe('Taxonomieën')
+  })
+
+  it('opens the section whose overview is shown, even without an active sub-item', () => {
+    expect(openNavSection(groups, () => false, 'Collecties')).toBe('Collecties')
+  })
+
+  it('opens nothing for an active item without sub-items or when nothing is active', () => {
+    expect(openNavSection(groups, activeIs(media))).toBeNull()
+    expect(openNavSection(groups, () => false)).toBeNull()
+  })
+
+  it('ignores an overview label that is not a section', () => {
+    expect(openNavSection(groups, () => false, 'Media')).toBeNull()
+  })
+})
+
+describe('findNavSection', () => {
+  const groups = [{ label: 'Content', items: [{ label: 'Globals', children: [{ label: 'Instellingen', action: { type: 'file' as const, name: 'settings.yml' } }] }] }]
+
+  it('returns the section item by label, or null', () => {
+    expect(findNavSection(groups, 'Globals')?.children?.map(c => c.label)).toEqual(['Instellingen'])
+    expect(findNavSection(groups, 'Onbekend')).toBeNull()
   })
 })

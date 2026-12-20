@@ -8,13 +8,14 @@ import { useShell } from '../../composables/useShell'
 import { useUserMenu } from '../../composables/useUserMenu'
 import { showsLocalFilesystemLabel } from '../../utils/login-mode'
 import { isNavActionActive, SHELL_NAV_MAX_WIDTH, SHELL_NAV_MIN_WIDTH, SHELL_NAV_WIDTH } from '../../utils/shell'
-import type { ElkedaiNavAction } from '../../types'
+import { openNavSection } from '../../utils/elkedai-nav'
+import type { ElkedaiNavAction, ElkedaiNavItem } from '../../types'
 
 // Elkedai shell: main sidebar — site name, the studio.elkedai.nav groups, the account at the bottom.
 
 const { host, context } = useStudio()
 const { devMode, preferences, updatePreference } = useStudioState()
-const { groups, open } = useElkedaiNav()
+const { groups, open, openSection } = useElkedaiNav()
 const { navCollapsed, canExpandNav, navWidth, toggleNav, isResizingNav, startNavResize, setNavWidth } = useShell()
 const { user, userMenuItems } = useUserMenu()
 // Elkedai fork: with the site's own login the account menu shows locally too.
@@ -40,6 +41,21 @@ function isActive(action?: ElkedaiNavAction) {
   return action ? isNavActionActive(action, current.value) : false
 }
 
+/** Statamic-style: only the current section (its overview or one of its sub-items) shows its sub-items. */
+const overview = computed(() => route.name === 'section' ? String(route.params.label ?? '') : undefined)
+const expanded = computed(() => openNavSection(groups, isActive, overview.value))
+
+/** An item opens its own target; a section without one opens its overview (the list of its sub-items). */
+function openItem(item: ElkedaiNavItem) {
+  if (item.action) return open(item.action)
+  if (item.children?.length) return openSection(item.label)
+}
+
+/** Highlighted: an item's own target is open, or a section is current. */
+function isItemCurrent(item: ElkedaiNavItem) {
+  return isActive(item.action) || (!!item.children?.length && expanded.value === item.label)
+}
+
 /** Keyboard resizing of the main nav (WAI-ARIA window splitter): arrows step, Home/End jump to the limits. */
 function onResizeKey(event: KeyboardEvent) {
   const step = event.shiftKey ? 48 : 16
@@ -49,7 +65,7 @@ function onResizeKey(event: KeyboardEvent) {
   setNavWidth(next)
 }
 
-const itemClass = 'flex items-center gap-2.5 w-full min-h-9 rounded-lg text-sm font-medium text-left text-default cursor-pointer hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm font-medium text-left text-default cursor-pointer hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>
@@ -121,36 +137,51 @@ const itemClass = 'flex items-center gap-2.5 w-full min-h-9 rounded-lg text-sm f
           class="my-2 mx-2 border-default first:hidden"
         >
         <ul>
-          <template
+          <li
             v-for="item in group.items"
             :key="item.label"
           >
-            <li
-              v-for="entry in (item.children?.length ? item.children.map(child => ({ ...child, icon: child.icon ?? item.icon, parent: item.label })) : [{ ...item, parent: undefined }])"
-              :key="entry.label"
+            <UTooltip
+              :text="item.label"
+              :disabled="!navCollapsed"
+              :content="{ side: 'right' }"
             >
-              <UTooltip
-                :text="entry.parent ? `${entry.parent}: ${entry.label}` : entry.label"
-                :disabled="!navCollapsed"
-                :content="{ side: 'right' }"
+              <button
+                type="button"
+                :class="[itemClass, navCollapsed ? 'justify-center px-0' : 'px-2.5', isItemCurrent(item) && 'text-highlighted font-semibold', (overview === item.label || isActive(item.action)) && 'bg-accented']"
+                :aria-current="(overview === item.label || isActive(item.action)) ? 'page' : undefined"
+                :aria-expanded="item.children?.length && !navCollapsed ? expanded === item.label : undefined"
+                :aria-label="navCollapsed ? item.label : undefined"
+                @click="openItem(item)"
+              >
+                <UIcon
+                  v-if="item.icon"
+                  :name="item.icon"
+                  class="size-5 shrink-0 text-muted"
+                  :class="isItemCurrent(item) && 'text-highlighted'"
+                />
+                <span v-if="!navCollapsed">{{ item.label }}</span>
+              </button>
+            </UTooltip>
+            <ul
+              v-if="item.children?.length && !navCollapsed && expanded === item.label"
+              class="mt-0.5 mb-1"
+            >
+              <li
+                v-for="child in item.children"
+                :key="child.label"
               >
                 <button
                   type="button"
-                  :class="[itemClass, navCollapsed ? 'justify-center px-0' : 'px-2.5', isActive(entry.action) && 'bg-accented text-highlighted font-semibold']"
-                  :aria-current="isActive(entry.action) ? 'page' : undefined"
-                  :aria-label="navCollapsed ? (entry.parent ? `${entry.parent}: ${entry.label}` : entry.label) : undefined"
-                  @click="entry.action && open(entry.action)"
+                  :class="[itemClass, 'min-h-8 pl-[42px] pr-2.5 font-normal text-muted', isActive(child.action) && 'text-highlighted font-semibold']"
+                  :aria-current="isActive(child.action) ? 'page' : undefined"
+                  @click="child.action && open(child.action)"
                 >
-                  <UIcon
-                    v-if="entry.icon"
-                    :name="entry.icon"
-                    class="size-[18px] shrink-0 text-muted"
-                  />
-                  <span v-if="!navCollapsed">{{ entry.label }}</span>
+                  {{ child.label }}
                 </button>
-              </UTooltip>
-            </li>
-          </template>
+              </li>
+            </ul>
+          </li>
         </ul>
       </template>
     </nav>

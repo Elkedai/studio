@@ -40,6 +40,11 @@ export function useElkedaiNav() {
     await documentTree.select(target)
   }
 
+  /** Statamic-style section overview (Collecties, Taxonomieën, Globals): the list of its sub-items. */
+  async function openSection(label: string) {
+    await router.push({ name: 'section', params: { label } })
+  }
+
   /** Back to the Content start screen (the nav), from anywhere. */
   async function backToStart() {
     focusRequested.value = true
@@ -54,5 +59,5 @@ export function useElkedaiNav() {
     if (action) await open(action)
   }
 
-  return { groups, open, openFirst, backToStart, focusRequested }
+  return { groups, open, openSection, openFirst, backToStart, focusRequested }
 }
