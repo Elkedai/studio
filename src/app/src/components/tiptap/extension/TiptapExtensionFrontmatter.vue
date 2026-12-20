@@ -13,9 +13,10 @@ const ai = useAI(host)
 
 const collapsed = ref(true)
 
-// Elkedai: with editor tabs the fields of the active tab are teleported into the tab panel (ContentEditorTipTap).
-const { layout: tabsLayout, active: activeTab } = useEditorTabs()
-const activeTabFields = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value)?.fields ?? [])
+// Elkedai: with editor tabs ContentEditorTipTap renders the fields of the active tab in the tab panel; this NodeView
+// then shows nothing (a Teleport from here cannot reach the panel: NodeViews are separate render roots and the panel
+// lives in Studio's shadow DOM).
+const { layout: tabsLayout } = useEditorTabs()
 
 const textColor = computed(() => collapsed.value ? 'text-muted group-hover/header:text-default' : 'text-default')
 
@@ -50,25 +51,8 @@ const shouldShowFrontmatter = computed(() => {
 
 <template>
   <NodeViewWrapper as="div">
-    <Teleport
-      v-if="tabsLayout && shouldShowFrontmatter"
-      defer
-      to="#elk-page-fields"
-    >
-      <div
-        v-if="activeTabFields.length"
-        class="px-4 pt-3 pb-4"
-      >
-        <FormSchemaBased
-          v-model="frontmatterJSON"
-          :collection-name="collection!.name"
-          :schema="collection!.schema as Draft07"
-          :fields="activeTabFields"
-        />
-      </div>
-    </Teleport>
     <div
-      v-else-if="shouldShowFrontmatter"
+      v-if="!tabsLayout && shouldShowFrontmatter"
       class="group mt-4 mb-3 transition-all duration-150"
       contenteditable="false"
     >

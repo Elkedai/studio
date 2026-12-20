@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { FunctionalComponent, PropType } from 'vue'
-import type { JSONContent } from '@tiptap/vue-3'
+import type { Editor, JSONContent } from '@tiptap/vue-3'
+import type { Draft07 } from '@nuxt/content'
 import type { MarkdownDocument } from 'comark'
 import type { DraftItem, DatabasePageItem } from '../../../types'
-import { ref, watch, computed, nextTick, onBeforeUnmount, h } from 'vue'
+import { ref, watch, computed, nextTick, onBeforeUnmount, h, useTemplateRef } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useStudioState } from '../../../composables/useStudioState'
 import { comarkToTiptap } from '../../../utils/tiptap/comarkToTiptap'
@@ -23,6 +24,8 @@ import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-re
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { createPageSelectBinding } from '../../../composables/usePageSelect'
 import { useEditorTabs } from '../../../composables/useEditorTabs'
+import { useAI } from '../../../composables/useAI'
+import { findFrontmatterNode, setFrontmatter } from '../../../utils/tiptap/frontmatter-node'
 
 const props = defineProps({
   draftItem: {
@@ -38,9 +41,39 @@ const { preferences } = useStudioState()
 
 const hasNuxtUI = host.meta.editor.components.hasNuxtUI
 
-// Elkedai: collections with editor `tabs` show a tab bar; the frontmatter node teleports its fields into #elk-page-fields.
+// Elkedai: collections with editor `tabs` show a tab bar; the active tab's frontmatter fields render in the tab panel.
 const { layout: tabsLayout, active: activeTab } = useEditorTabs()
 const activeTabConfig = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value))
+const activeTabFields = computed(() => activeTabConfig.value?.fields ?? [])
+const collection = computed(() => host.collection.getByFsPath(props.draftItem.fsPath))
+// Same rule as the frontmatter NodeView: no page settings for AI context files (.studio folder).
+const ai = useAI(host)
+const isAIContextFile = computed(() => Boolean(ai.enabled && ai.contextFolder && props.draftItem.fsPath.startsWith(ai.contextFolder)))
+
+// Tab fields read and write the doc's frontmatter node (not a copy): saving and undo work as with the NodeView form.
+const editorRoot = useTemplateRef<{ editor?: Editor }>('editorRoot')
+const tiptapEditor = computed(() => editorRoot.value?.editor)
+const docVersion = ref(0) // editor state is not reactive: bumped on every doc change
+watch(tiptapEditor, (editor, _, onCleanup) => {
+  if (!editor) return
+  const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+    if (transaction.docChanged) docVersion.value++
+  }
+  editor.on('transaction', onTransaction)
+  docVersion.value++
+  onCleanup(() => editor.off('transaction', onTransaction))
+}, { immediate: true })
+const tabFrontmatter = computed<Record<string, unknown> | null>({
+  get: () => {
+    void docVersion.value
+    const doc = tiptapEditor.value?.state.doc
+    const found = doc ? findFrontmatterNode(doc) : null
+    return found ? (found.node.attrs.frontmatter || {}) : null
+  },
+  set: (value) => {
+    if (value) tiptapEditor.value?.commands.command(({ tr }) => setFrontmatter(tr, value) !== null)
+  },
+})
 // Tab panel wrapper only with tabs: collections without tabs keep exactly the old markup. tabindex 0: the panel can
 // lack focusable content (ARIA APG tabs).
 const tabPanelAttrs = computed(() => tabsLayout.value
@@ -210,10 +243,22 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
             :hint="activeTabConfig.hint"
           />
         </div>
-        <div id="elk-page-fields" />
+        <div
+          v-if="activeTabFields.length && tabFrontmatter && collection && !isAIContextFile"
+          data-slot="page-fields"
+          class="px-4 pt-3 pb-4"
+        >
+          <FormSchemaBased
+            v-model="tabFrontmatter"
+            :collection-name="collection.name"
+            :schema="collection.schema as Draft07"
+            :fields="activeTabFields"
+          />
+        </div>
       </template>
 
       <UEditor
+        ref="editorRoot"
         v-show="!tabsLayout || activeTab === tabsLayout.bodyKey"
         v-slot="{ editor }"
         v-model="tiptapJSON"
