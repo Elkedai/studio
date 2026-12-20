@@ -25,8 +25,12 @@
       "default": "./dist/app/service-worker.js"
     }
   },
+  "bin": {
+    "studio-user-invite": "./bin/studio-user-invite.mjs"
+  },
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "main": "./dist/module/module.mjs",
   "scripts": {
