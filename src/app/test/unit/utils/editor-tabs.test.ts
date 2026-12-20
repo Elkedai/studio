@@ -1,6 +1,6 @@
 import type { Draft07 } from '@nuxt/content'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { resolveEditorTabs } from '../../../src/utils/editor-tabs'
+import { resolveEditorTabs, pickTab } from '../../../src/utils/editor-tabs'
 
 function schemaOf(editor: Record<string, unknown> | undefined, properties: Record<string, unknown>): Draft07 {
   return {
@@ -75,5 +75,21 @@ describe('resolveEditorTabs', () => {
   it('skips hidden fields', () => {
     const l = resolveEditorTabs(schemaOf({ tabs }, { pageId: field('inhoud', { hidden: true }), stem: field('inhoud'), a: field('inhoud') }), 'pages')!
     expect(l.tabs.flatMap(t => t.fields)).toEqual(['a'])
+  })
+})
+
+describe('pickTab', () => {
+  const layout = () => resolveEditorTabs(schemaOf({ tabs }, { a: field('inhoud') }), 'pages')!
+
+  it('keeps a remembered visible tab', () => {
+    expect(pickTab(layout(), 'pagina')).toBe('pagina')
+  })
+
+  it('falls back to the first tab when remembered tab is not in the layout', () => {
+    expect(pickTab(layout(), 'persoon')).toBe('inhoud')
+  })
+
+  it('falls back to the first tab when nothing is remembered', () => {
+    expect(pickTab(layout(), undefined)).toBe('inhoud')
   })
 })

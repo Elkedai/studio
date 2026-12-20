@@ -5,6 +5,7 @@ export interface EditorTabConfig { key: string, label: string, icon?: string, bo
 export interface EditorTab extends EditorTabConfig { fields: string[] }
 export interface EditorTabsLayout { tabs: EditorTab[], bodyKey: string }
 
+interface WithEditor { $content?: { editor?: TabsEditorOptions } }
 interface TabsEditorOptions { tabs?: EditorTabConfig[], fieldTabs?: Record<string, string>, hidden?: boolean, tab?: string }
 
 /**
@@ -13,9 +14,9 @@ interface TabsEditorOptions { tabs?: EditorTabConfig[], fieldTabs?: Record<strin
  */
 export function resolveEditorTabs(schema: Draft07, collectionName: string): EditorTabsLayout | null {
   const def = schema?.definitions?.[collectionName]
-  const root = def?.$content?.editor as TabsEditorOptions | undefined
+  const root = (def as WithEditor | undefined)?.$content?.editor
   const configs = root?.tabs
-  if (!def || !Array.isArray(configs) || configs.length === 0) {
+  if (!def || !root || !Array.isArray(configs) || configs.length === 0) {
     return null
   }
 
@@ -25,7 +26,7 @@ export function resolveEditorTabs(schema: Draft07, collectionName: string): Edit
   const known = new Set(configs.map(t => t.key))
 
   for (const [key, prop] of Object.entries(def.properties ?? {})) {
-    const options = prop.$content?.editor as TabsEditorOptions | undefined
+    const options = (prop as WithEditor).$content?.editor
     if (HIDDEN_CONTENT_KEYS.includes(key) || options?.hidden) {
       continue
     }
@@ -42,4 +43,9 @@ export function resolveEditorTabs(schema: Draft07, collectionName: string): Edit
     tabs: tabs.filter(t => t.fields.length > 0 || t.body || t.page || t.key === bodyKey),
     bodyKey,
   }
+}
+
+/** Returns the remembered tab when it exists in this layout, else the first tab. */
+export function pickTab(layout: EditorTabsLayout, remembered: string | undefined): string {
+  return remembered && layout.tabs.some(t => t.key === remembered) ? remembered : layout.tabs[0]!.key
 }
