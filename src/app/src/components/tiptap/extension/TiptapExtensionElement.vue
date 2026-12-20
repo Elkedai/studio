@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, useId } from 'vue'
 import { TextSelection } from 'prosemirror-state'
 import { NodeViewWrapper, NodeViewContent, nodeViewProps } from '@tiptap/vue-3'
 import { titleCase, kebabCase } from 'scule'
@@ -8,6 +8,7 @@ import { useStudio } from '../../../composables/useStudio'
 import { standardNuxtUIComponents } from '../../../utils/tiptap/editor'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { propsFocusRequest } from '../../../composables/usePageSelect'
+import { selectionInBlock } from '../../../utils/block-collapse'
 
 const nodeProps = defineProps(nodeViewProps)
 
@@ -15,7 +16,30 @@ const node = computed(() => nodeProps.node)
 
 const { host } = useStudio()
 
-const collapsed = ref(false)
+// Elkedai: blocks start collapsed, so a page reads as its list of components. The cursor going inside one while the
+// editor has focus (a click on the page, a slash insert, typing) opens it; nested blocks on the way open too, as each
+// contains it. Focus matters: on load the cursor sits at the start of the document, inside the first block.
+// Click-to-edit focuses a frame after selecting, hence the focus event; it scrolled while the block was still shut.
+// The header keeps mousedown from ProseMirror: else a click there puts the cursor in the first child, opening it too.
+const collapsed = ref(true)
+const slotsId = useId()
+function openIfSelected() {
+  const { editor } = nodeProps
+  if (!collapsed.value || !editor.isFocused) return
+  const { from, to } = editor.state.selection
+  if (!selectionInBlock({ from, to }, nodeProps.getPos(), nodeProps.node.nodeSize)) return
+  collapsed.value = false
+  nextTick(() => editor.commands.scrollIntoView())
+}
+onMounted(() => {
+  openIfSelected()
+  nodeProps.editor.on('selectionUpdate', openIfSelected)
+  nodeProps.editor.on('focus', openIfSelected)
+})
+onBeforeUnmount(() => {
+  nodeProps.editor.off('selectionUpdate', openIfSelected)
+  nodeProps.editor.off('focus', openIfSelected)
+})
 const openPropsPopover = ref(false)
 const isEditable = ref(true) // TODO: Connect to editor state
 
@@ -129,17 +153,28 @@ function updateComponentProps(props: Record<string, unknown>) {
     >
       <div
         class="group flex items-center justify-between px-2 py-1.5 rounded-md border border-transparent hover:border-muted hover:bg-muted/50 cursor-pointer transition-all duration-150"
+        @mousedown.prevent
         @click="onToggleCollapse"
       >
-        <div class="flex items-center gap-2">
+        <!-- Elkedai: the name is a real button, so the header works from the keyboard too (WCAG 2.1.1). -->
+        <button
+          type="button"
+          class="flex items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :aria-expanded="hasSlots ? !collapsed : undefined"
+          :aria-controls="hasSlots ? slotsId : undefined"
+          :aria-haspopup="hasSlots ? undefined : 'dialog'"
+          @click="onToggleCollapse"
+        >
           <UIcon
             v-if="hasSlots"
+            aria-hidden="true"
             :name="collapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
             class="size-3.5 text-muted group-hover:text-default transition-all duration-150"
             :class="{ 'text-dimmed': collapsed }"
           />
           <UIcon
             v-else
+            aria-hidden="true"
             :name="displayIcon"
             class="size-3.5 text-muted group-hover:text-default transition-colors duration-150"
             :class="{ 'text-dimmed': collapsed }"
@@ -160,9 +195,9 @@ function updateComponentProps(props: Record<string, unknown>) {
           >
             {{ Object.keys(componentProps).length }} {{ Object.keys(componentProps).length === 1 ? $t('studio.tiptap.element.prop') : $t('studio.tiptap.element.props.label') }}
           </UBadge>
-        </div>
+        </button>
 
-        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
           <UTooltip :text="$t('studio.tiptap.element.addSlot')">
             <UButton
               v-if="slots.length > 1 && hasUnusedSlots"
@@ -222,6 +257,7 @@ function updateComponentProps(props: Record<string, unknown>) {
     <div
       v-if="hasSlots"
       v-show="!collapsed"
+      :id="slotsId"
       class="ml-5 mt-2"
     >
       <NodeViewContent />

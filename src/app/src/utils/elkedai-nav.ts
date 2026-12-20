@@ -1,10 +1,12 @@
 import type { ElkedaiNavAction, ElkedaiNavGroup, ElkedaiNavItem, TreeItem } from '../types'
 
 /** Nav actions that open a screen of their own; the Studio route has the same name. */
-export type NavScreen = 'media' | 'users' | 'account' | 'activity'
+export type NavScreen = 'media' | 'users' | 'account' | 'activity' | 'menu'
 
-/** What a nav item opens: a folder or data file of the content tree (nested paths like `collections/pages/nl` too),
- *  a screen of its own (Media, Gebruikers, Mijn account, Activiteit), or nothing (not found). */
+/**
+ * What a nav item opens: a folder or data file of the content tree (nested paths like `collections/pages/nl` too),
+ *  a screen of its own (Media, Gebruikers, Mijn account, Activiteit), or nothing (not found).
+ */
 export function resolveNavTarget(action: ElkedaiNavAction, rootItems: TreeItem[]): TreeItem | NavScreen | null {
   if (action.type !== 'folder' && action.type !== 'file') return action.type
   const type = action.type === 'folder' ? 'directory' : 'file'

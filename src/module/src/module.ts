@@ -185,7 +185,9 @@ export interface ElkedaiOptions {
    * Grouped navigation on the Content start screen, instead of the folder/file lists.
    * Actions: `{ type: 'folder', name: 'blog' }`, `{ type: 'file', name: 'settings.yml' }`, `{ type: 'media' }`,
    * `{ type: 'users' }` (see `users`), `{ type: 'account' }` (see `account`), `{ type: 'activity' }` (recent
-   * publications, needs `serverGit`). Icons are Iconify names (`i-lucide-file-text`). `roles`: only shown to
+   * publications, needs `serverGit`), `{ type: 'menu', name: 'main' }` (a site menu as a Statamic navigation tree:
+   * `content/navigation/<name>.yaml` with `title` and `max_depth`, `content/trees/navigation/<name>.yaml` with
+   * `tree`). Icons are Iconify names (`i-lucide-file-text`). `roles`: only shown to
    * users whose session `role` is listed (set by the site's own login).
    */
   nav?: Array<{ label: string, items: ElkedaiNavItem[] }>
@@ -245,7 +247,7 @@ export interface ElkedaiNavItem {
   label: string
   icon?: string
   action?: { type: 'folder', name: string } | { type: 'file', name: string } | { type: 'media' } | { type: 'users' }
-    | { type: 'account' } | { type: 'activity' }
+    | { type: 'account' } | { type: 'activity' } | { type: 'menu', name: string }
   children?: ElkedaiNavItem[]
   roles?: string[]
 }

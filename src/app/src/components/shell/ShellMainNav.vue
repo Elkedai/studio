@@ -35,6 +35,7 @@ onMounted(async () => {
 const current = computed(() => ({
   route: String(route.name ?? ''),
   fsPath: context.activeTree.value.currentItem.value.fsPath,
+  param: route.name === 'menu' ? String(route.params.name ?? '') : undefined,
 }))
 
 function isActive(action?: ElkedaiNavAction) {
