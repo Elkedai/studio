@@ -1,7 +1,7 @@
 import type { Editor, JSONContent } from '@tiptap/vue-3'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { titleCase } from 'scule'
+import { getComponentLabel } from '../utils/tiptap/slots'
 import type { EditorCustomHandlers } from '@nuxt/ui'
 import type { EditorSuggestionMenuItem } from '@nuxt/ui/runtime/components/EditorSuggestionMenu.vue.d.ts'
 import type { EditorEmojiMenuItem } from '@nuxt/ui/runtime/components/EditorEmojiMenu.vue.d.ts'
@@ -37,7 +37,7 @@ export function useTiptapEditor() {
       .map(component => ({
         kind: component.name,
         type: undefined as never,
-        label: titleCase(component.name),
+        label: getComponentLabel(component.name, component),
         icon: standardNuxtUIComponents[component.name]?.icon || 'i-lucide-box',
         slots: component.meta.slots,
       }))
@@ -90,7 +90,7 @@ export function useTiptapEditor() {
         .map(component => ({
           kind: component.name,
           type: undefined as never,
-          label: titleCase(component.name),
+          label: getComponentLabel(component.name, component),
           icon: standardNuxtUIComponents[component.name]?.icon || 'i-lucide-box',
         })),
     ])

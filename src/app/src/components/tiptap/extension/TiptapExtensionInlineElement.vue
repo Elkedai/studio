@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { nodeViewProps, NodeViewWrapper, NodeViewContent } from '@tiptap/vue-3'
-import { kebabCase, titleCase } from 'scule'
+import { kebabCase } from 'scule'
+import { getComponentLabel } from '../../../utils/tiptap/slots'
 import { useI18n } from 'vue-i18n'
 import { useStudio } from '../../../composables/useStudio'
 import { isEmpty } from '../../../utils/object'
@@ -15,7 +16,7 @@ const { t } = useI18n()
 
 const isPopoverOpen = ref(false)
 const componentTag = computed(() => nodeProps.node.attrs.tag)
-const componentName = computed(() => titleCase(componentTag.value).replace(/^U /, ''))
+const componentName = computed(() => getComponentLabel(componentTag.value, componentMeta.value))
 const componentMeta = computed(() => host.meta.editor.components.get().find(c => kebabCase(c.name) === kebabCase(componentTag.value)))
 const defaultSlot = computed(() => (componentMeta.value?.meta?.slots || []).find(s => s.name === 'default'))
 const hasDefaultSlot = computed(() => !isEmpty(defaultSlot.value as never))

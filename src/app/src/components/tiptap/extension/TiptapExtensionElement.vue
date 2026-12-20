@@ -2,7 +2,8 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, useId } from 'vue'
 import { TextSelection } from 'prosemirror-state'
 import { NodeViewWrapper, NodeViewContent, nodeViewProps } from '@tiptap/vue-3'
-import { titleCase, kebabCase } from 'scule'
+import { kebabCase } from 'scule'
+import { getComponentLabel } from '../../../utils/tiptap/slots'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { useStudio } from '../../../composables/useStudio'
 import { standardNuxtUIComponents } from '../../../utils/tiptap/editor'
@@ -71,7 +72,7 @@ const popoverContent = {
 }
 
 const componentTag = computed(() => nodeProps.node.attrs.tag)
-const componentName = computed(() => titleCase(componentTag.value).replace(/^U /, ''))
+const componentName = computed(() => getComponentLabel(componentTag.value, componentMeta.value))
 const slots = computed(() => componentMeta.value?.meta.slots || [])
 const hasSlots = computed(() => nodeProps.node.content.size > 0)
 const componentProps = computed(() => nodeProps.node.attrs.props || {})

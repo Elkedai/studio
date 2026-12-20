@@ -1,3 +1,4 @@
+import { titleCase } from 'scule'
 import type { ComponentMeta } from '../../types/editor'
 
 export function getSlotDisplay(componentMeta: ComponentMeta | undefined, slotName: string): { label: string, description?: string } {
@@ -11,4 +12,9 @@ export function getSlotDisplay(componentMeta: ComponentMeta | undefined, slotNam
   }
 
   return display
+}
+
+/** Elkedai: display name of a component: its Studio meta label (`defineStudioMeta({ label })`), else the title-cased name. */
+export function getComponentLabel(name: string, componentMeta: ComponentMeta | undefined): string {
+  return componentMeta?.meta.studio?.label?.trim() || titleCase(name).replace(/^U /, '')
 }

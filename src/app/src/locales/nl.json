@@ -273,9 +273,9 @@
         "addSlot": "Slot toevoegen",
         "editProps": "Props bewerken",
         "delete": "Verwijderen",
-        "prop": "prop",
+        "prop": "eigenschap",
         "props": {
-          "label": "props",
+          "label": "eigenschappen",
           "itemsCount": "{count} item | {count} items",
           "fieldsCount": "{count} veld | {count} velden",
           "edit": "{type} bewerken"
