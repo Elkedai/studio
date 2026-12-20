@@ -26,13 +26,13 @@ export function arrayItemNoun(itemForm: FormItem | undefined, listLabel: string)
  */
 function editorDisplayFromContent(
   content: Draft07DefinitionProperty['$content'],
-): Partial<Pick<FormItem, 'label' | 'description' | 'tooltip'>> {
+): Partial<Pick<FormItem, 'label' | 'description' | 'tooltip' | 'fallback'>> {
   const editor = content?.editor as EditorOptions | undefined
   if (!editor) {
     return {}
   }
 
-  const result: Partial<Pick<FormItem, 'label' | 'description' | 'tooltip'>> = {}
+  const result: Partial<Pick<FormItem, 'label' | 'description' | 'tooltip' | 'fallback'>> = {}
 
   if (editor.label !== undefined) {
     result.label = editor.label
@@ -42,6 +42,11 @@ function editorDisplayFromContent(
   }
   if (editor.tooltip !== undefined) {
     result.tooltip = editor.tooltip
+  }
+  // Elkedai: `.editor({ fallback: '<key>' })`: the empty input shows what it falls back to.
+  const fallback = (editor as { fallback?: unknown }).fallback
+  if (typeof fallback === 'string' && fallback) {
+    result.fallback = fallback
   }
 
   return result
@@ -337,4 +342,16 @@ export function pickFormItems(children: FormTree | undefined, fields?: string[])
   if (!children) return []
   if (!fields) return Object.values(children)
   return fields.map(key => children[key]).filter((item): item is FormItem => Boolean(item))
+}
+
+/**
+ * Elkedai: copies of `items` where a field with `fallback` gets `placeholder` = format(value of the fallback key in `values`),
+ * only when that value is a non-empty string.
+ */
+export function withFallbackPlaceholders(items: FormItem[], values: Record<string, unknown> | null | undefined, format: (value: string) => string): FormItem[] {
+  return items.map((item) => {
+    if (!item.fallback) return item
+    const value = values?.[item.fallback]
+    return typeof value === 'string' && value.trim() ? { ...item, placeholder: format(value.trim()) } : item
+  })
 }

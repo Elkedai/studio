@@ -1,7 +1,7 @@
 import type { FormItem, FormTree } from '../../../src/types/form'
 import type { Draft07 } from '@nuxt/content'
 import { expect, test, it, describe } from 'vitest'
-import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun, focusImageItem, pickFormItems } from '../../../src/utils/form'
+import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun, focusImageItem, pickFormItems, withFallbackPlaceholders } from '../../../src/utils/form'
 import { farnabazFormTree, larbishFormTree } from '../../mocks/form'
 import { postsSchema } from '../../mocks/schema'
 
@@ -19,6 +19,24 @@ describe('buildFormTreeFromSchema', () => {
     } as unknown as Draft07)
     expect(build({ maxItems: 2 }).posts.children!.buttons.maxItems).toBe(2)
     expect(build({}).posts.children!.buttons.maxItems).toBeUndefined()
+  })
+
+  test('editor fallback is carried as the key to fall back to', () => {
+    const tree = buildFormTreeFromSchema('posts', {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      $ref: '#/definitions/posts',
+      definitions: {
+        posts: {
+          type: 'object',
+          properties: {
+            heading: { type: 'string', $content: { editor: { fallback: 'title' } } },
+            title: { type: 'string' },
+          },
+        },
+      },
+    } as unknown as Draft07)
+    expect(tree.posts.children!.heading.fallback).toBe('title')
+    expect(tree.posts.children!.title.fallback).toBeUndefined()
   })
 
   test('handle array of objects with items', () => {
@@ -1165,5 +1183,23 @@ describe('pickFormItems', () => {
 
   test('returns nothing for an empty field list', () => {
     expect(pickFormItems(children, [])).toEqual([])
+  })
+})
+
+describe('withFallbackPlaceholders', () => {
+  const format = (value: string) => `Leeg = ${value}`
+  const items = [{ id: '#p/heading', key: 'heading', fallback: 'title' }, { id: '#p/title', key: 'title' }] as FormItem[]
+  test('sets the placeholder from the fallback key value', () => {
+    const out = withFallbackPlaceholders(items, { title: 'Video' }, format)
+    expect(out[0]!.placeholder).toBe('Leeg = Video')
+    expect(out[1]!.placeholder).toBeUndefined()
+  })
+  test('no placeholder when the fallback value is empty or not a string', () => {
+    expect(withFallbackPlaceholders(items, { title: '  ' }, format)[0]!.placeholder).toBeUndefined()
+    expect(withFallbackPlaceholders(items, { title: 3 }, format)[0]!.placeholder).toBeUndefined()
+  })
+  test('does not mutate the items', () => {
+    withFallbackPlaceholders(items, { title: 'Video' }, format)
+    expect(items[0]!.placeholder).toBeUndefined()
   })
 })

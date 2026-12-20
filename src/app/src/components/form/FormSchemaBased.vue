@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import type { FormTree } from '../../types'
 import type { PropType } from 'vue'
 import type { Draft07 } from '@nuxt/content'
-import { buildFormTreeFromSchema, applyValuesToFormTree, getUpdatedTreeItem, pickFormItems } from '../../utils/form'
+import { useI18n } from 'vue-i18n'
+import { buildFormTreeFromSchema, applyValuesToFormTree, getUpdatedTreeItem, pickFormItems, withFallbackPlaceholders } from '../../utils/form'
 import { applyValueByPath } from '../../utils/object'
 
 const props = defineProps({
@@ -50,7 +51,13 @@ const formTreeWithValues = computed({
   },
 })
 
-const visibleItems = computed(() => pickFormItems(formTreeWithValues.value?.[props.collectionName]?.children, props.fields))
+const { t } = useI18n()
+// Elkedai: a field with `fallback` shows "Empty = <value of that field>" as its placeholder.
+const visibleItems = computed(() => withFallbackPlaceholders(
+  pickFormItems(formTreeWithValues.value?.[props.collectionName]?.children, props.fields),
+  model.value,
+  value => t('studio.form.fallback', { value }),
+))
 </script>
 
 <template>

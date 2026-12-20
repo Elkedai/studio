@@ -403,6 +403,7 @@
         "libraries": "Libraries:",
         "allLibraries": "All"
       },
+      "fallback": "Empty = {value}",
       "text": {
         "placeholder": "Enter text...",
         "selectPlaceholder": "Select an option..."

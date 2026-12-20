@@ -102,7 +102,7 @@ function handleMediaCancel() {
   <template v-else>
     <UInput
       v-model="(model as string)"
-      :placeholder="$t('studio.form.text.placeholder')"
+      :placeholder="formItem?.placeholder || $t('studio.form.text.placeholder')"
       size="xs"
       class="w-full"
     >

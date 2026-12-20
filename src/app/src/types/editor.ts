@@ -63,6 +63,10 @@ export type FormItem = {
   label?: string
   description?: string
   tooltip?: string
+  /** Key of the field this one falls back to when empty (`$content.editor.fallback`). */
+  fallback?: string
+  /** Placeholder for the input; set at render time, e.g. from `fallback`. */
+  placeholder?: string
 }
 
 export const COMMAND_KEYS = [

@@ -400,6 +400,7 @@
         "libraries": "Bibliotheken:",
         "allLibraries": "Alle"
       },
+      "fallback": "Leeg = {value}",
       "text": {
         "placeholder": "Voer tekst in...",
         "selectPlaceholder": "Selecteer een optie..."
