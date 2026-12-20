@@ -10,9 +10,9 @@
  * Pure: no Nuxt, Vue, @nuxt/content or zod, so nuxt.config.ts, the Studio app and plain node can load it.
  */
 
-export interface SiteCollection {
+export interface SiteCollection<N extends string = string> {
   /** Folder and URL segment, e.g. `diensten`. `pages` is required and served from the root. */
-  name: string
+  name: N
   /** Shown in Studio (menu, breadcrumb). */
   label: string
 }
@@ -32,16 +32,17 @@ export interface SiteMenu {
   label: string
 }
 
-export interface SiteContentLayout {
+/** `N`: the collection names, kept literal so `collectionNames` gives Nuxt Content's collection keys. */
+export interface SiteContentLayout<N extends string = string> {
   readonly locale: string
-  readonly collections: readonly Readonly<SiteCollection>[]
+  readonly collections: readonly Readonly<SiteCollection<N>>[]
   readonly flat: readonly Readonly<FlatSection>[]
   readonly menus: readonly Readonly<SiteMenu>[]
 }
 
-export interface SiteContentInput {
+export interface SiteContentInput<N extends string = string> {
   locale: string
-  collections: SiteCollection[]
+  collections: SiteCollection<N>[]
   flat?: FlatSection[]
   menus?: SiteMenu[]
 }
@@ -77,7 +78,7 @@ function unique(values: string[], what: string): void {
 }
 
 /** Validates and freezes the layout of a site. */
-export function defineSiteContent(input: SiteContentInput): SiteContentLayout {
+export function defineSiteContent<const N extends string>(input: SiteContentInput<N>): SiteContentLayout<N> {
   if (!input?.locale || !NAME.test(input.locale)) fail(`locale "${input?.locale ?? ''}" is geen geldige taalcode`)
   const collections = (input.collections ?? []).map(c => ({ name: c.name, label: c.label }))
   const flat = (input.flat ?? []).map(f => ({ collection: f.collection, dir: f.dir, url: f.url }))
@@ -105,7 +106,7 @@ export function defineSiteContent(input: SiteContentInput): SiteContentLayout {
 }
 
 /** Names of the page collections, `pages` included, in layout order. */
-export const collectionNames = (layout: SiteContentLayout): string[] => layout.collections.map(c => c.name)
+export const collectionNames = <N extends string>(layout: SiteContentLayout<N>): N[] => layout.collections.map(c => c.name)
 
 /** Folder of one collection and language, relative to content/ (trailing slash). */
 export const pagesRoot = (layout: SiteContentLayout, name = 'pages', locale = layout.locale): string => `collections/${name}/${locale}/`

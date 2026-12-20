@@ -14,11 +14,11 @@ export function serverContentLayout(event: H3Event): SiteContentLayout {
 }
 
 /** Every page and flat item of the layout with the given fields, each tagged with its collection (e.g. for a sitemap). */
-export async function studioQueryContentPages(event: H3Event, fields: string[]): Promise<Array<Record<string, unknown> & { collection: string }>> {
+export async function studioQueryContentPages<T extends object = Record<string, unknown>>(event: H3Event, fields: string[]): Promise<Array<T & { collection: string }>> {
   const names = contentCollections(serverContentLayout(event))
   const lists = await Promise.all(names.map(async (name) => {
     const rows = await queryCollection(event, name as keyof Collections).select(...(fields as never[])).all() as Array<Record<string, unknown>>
-    return rows.map(row => ({ ...row, collection: name }))
+    return rows.map(row => ({ ...row, collection: name }) as T & { collection: string })
   }))
   return lists.flat()
 }
