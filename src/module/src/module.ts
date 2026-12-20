@@ -7,6 +7,8 @@ import { setupDevMode } from './dev'
 import { validateAuthConfig } from './auth'
 import { setExternalMediaStorage, setDefaultMediaStorage } from './medias'
 import { setAIFeature } from './ai'
+import { setupElkedaiAuth } from './elkedai-auth'
+import { resolveAuthOptions, type ElkedaiAuthOptions } from './elkedai-auth-config'
 import type { CommandConfig, SuggestionConfig } from '../../app/src/types/editor'
 
 const logger = useLogger('nuxt-studio')
@@ -151,6 +153,11 @@ interface GitLabRepositoryOptions extends RepositoryOptions {
 }
 
 export interface ElkedaiOptions {
+  /**
+   * Built-in Studio login: e-mail + password with an e-mail code, users, Mijn account, password reset, rate limits,
+   * login pages under `route` and the `studio-user-invite` CLI. Implies `customAuth`. See README "Login en gebruikers".
+   */
+  auth?: boolean | ElkedaiAuthOptions
   /**
    * The site logs users in itself (with `setStudioUserSession`). Studio then registers no OAuth routes, no handler
    * on `route`, and no AI routes unless `ai.apiKey` is set at build time.
@@ -639,6 +646,9 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     // Elkedai fork: with `elkedai.customAuth` the AI routes only exist when an AI key is configured at build time.
+    const authOptions = resolveAuthOptions(options.elkedai?.auth)
+    // The built-in login is a site login as far as Studio is concerned (runtime code reads `elkedai.customAuth`).
+    if (authOptions) options.elkedai!.customAuth = true
     const customAuth = Boolean(options.elkedai?.customAuth)
     if (options.ai && (!customAuth || options.ai.apiKey)) {
       await setAIFeature(options, nuxt, runtime)
@@ -807,6 +817,11 @@ export default defineNuxtModule<ModuleOptions>({
     addPlugin(process.env.STUDIO_DEV_SERVER
       ? runtime('./plugins/studio.client.dev')
       : runtime('./plugins/studio.client'))
+
+    // Elkedai fork: the built-in login first, its middleware drops invalid sessions before Studio reads them.
+    if (authOptions) {
+      setupElkedaiAuth(options, authOptions, nuxt, runtime)
+    }
 
     addServerHandler({ middleware: true, handler: runtime('./server/middleware/studio-env') })
 
