@@ -329,3 +329,10 @@ export function focusImageItem(form: FormTree, formItem: FormItem, suffix: strin
   const image = findFormItemById(form, formItem.id.slice(0, -suffix.length))
   return image && (image.type === 'media' || image.type === 'string') ? image : undefined
 }
+
+/** Top-level form items to show: all (in tree order) without `fields`, else only those keys in `fields` order. */
+export function pickFormItems(children: FormTree | undefined, fields?: string[]): FormItem[] {
+  if (!children) return []
+  if (!fields) return Object.values(children)
+  return fields.map(key => children[key]).filter((item): item is FormItem => Boolean(item))
+}

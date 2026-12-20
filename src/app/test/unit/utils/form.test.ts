@@ -1,7 +1,7 @@
 import type { FormItem, FormTree } from '../../../src/types/form'
 import type { Draft07 } from '@nuxt/content'
 import { expect, test, it, describe } from 'vitest'
-import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun, focusImageItem } from '../../../src/utils/form'
+import { buildFormTreeFromSchema, applyValueById, applyValuesToFormTree, getUpdatedTreeItem, arrayItemNoun, focusImageItem, pickFormItems } from '../../../src/utils/form'
 import { farnabazFormTree, larbishFormTree } from '../../mocks/form'
 import { postsSchema } from '../../mocks/schema'
 
@@ -1129,5 +1129,26 @@ describe('focusImageItem', () => {
   it('ignores a field that is only the suffix, or not a text field', () => {
     expect(focusImageItem(form, { id: '#hero/Focus', key: 'Focus', type: 'string', title: 'Focus' }, 'Focus')).toBeUndefined()
     expect(focusImageItem(form, { ...focus, type: 'number' }, 'Focus')).toBeUndefined()
+  })
+})
+
+describe('pickFormItems', () => {
+  const item = (key: string): FormItem => ({ id: `#posts/${key}`, key, type: 'string', title: key })
+  const children: FormTree = { title: item('title'), intro: item('intro'), related: item('related') }
+
+  test('returns all items when no fields are given', () => {
+    expect(pickFormItems(children).map(i => i.key)).toEqual(['title', 'intro', 'related'])
+  })
+
+  test('returns only the given fields, in the given order', () => {
+    expect(pickFormItems(children, ['related', 'title']).map(i => i.key)).toEqual(['related', 'title'])
+  })
+
+  test('skips unknown fields', () => {
+    expect(pickFormItems(children, ['missing', 'intro']).map(i => i.key)).toEqual(['intro'])
+  })
+
+  test('returns nothing for an empty field list', () => {
+    expect(pickFormItems(children, [])).toEqual([])
   })
 })

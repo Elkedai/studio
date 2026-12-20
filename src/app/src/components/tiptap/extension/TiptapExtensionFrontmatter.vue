@@ -3,6 +3,7 @@ import { nodeViewProps, NodeViewWrapper, NodeViewContent } from '@tiptap/vue-3'
 import { ref, computed } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useAI } from '../../../composables/useAI'
+import { useEditorTabs } from '../../../composables/useEditorTabs'
 import type { Draft07 } from '@nuxt/content'
 
 const nodeProps = defineProps(nodeViewProps)
@@ -11,6 +12,10 @@ const { host, context } = useStudio()
 const ai = useAI(host)
 
 const collapsed = ref(true)
+
+// Elkedai: with editor tabs the fields of the active tab are teleported into the tab panel (ContentEditorTipTap).
+const { layout: tabsLayout, active: activeTab } = useEditorTabs()
+const activeTabFields = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value)?.fields ?? [])
 
 const textColor = computed(() => collapsed.value ? 'text-muted group-hover/header:text-default' : 'text-default')
 
@@ -45,8 +50,25 @@ const shouldShowFrontmatter = computed(() => {
 
 <template>
   <NodeViewWrapper as="div">
+    <Teleport
+      v-if="tabsLayout && shouldShowFrontmatter"
+      defer
+      to="#elk-page-fields"
+    >
+      <div
+        v-if="activeTabFields.length"
+        class="px-4 pt-3 pb-4"
+      >
+        <FormSchemaBased
+          v-model="frontmatterJSON"
+          :collection-name="collection!.name"
+          :schema="collection!.schema as Draft07"
+          :fields="activeTabFields"
+        />
+      </div>
+    </Teleport>
     <div
-      v-if="shouldShowFrontmatter"
+      v-else-if="shouldShowFrontmatter"
       class="group mt-4 mb-3 transition-all duration-150"
       contenteditable="false"
     >

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { FormTree } from '../../types'
 import type { PropType } from 'vue'
 import type { Draft07 } from '@nuxt/content'
-import { buildFormTreeFromSchema, applyValuesToFormTree, getUpdatedTreeItem } from '../../utils/form'
+import { buildFormTreeFromSchema, applyValuesToFormTree, getUpdatedTreeItem, pickFormItems } from '../../utils/form'
 import { applyValueByPath } from '../../utils/object'
 
 const props = defineProps({
@@ -14,6 +14,11 @@ const props = defineProps({
   schema: {
     type: Object as PropType<Draft07>,
     required: true,
+  },
+  // Top-level keys to show, in this order; unset shows all.
+  fields: {
+    type: Array as PropType<string[]>,
+    default: undefined,
   },
 })
 
@@ -44,12 +49,14 @@ const formTreeWithValues = computed({
     model.value = applyValueByPath(jsonContentCopy, pathSegments.join('/'), updatedItem.value)
   },
 })
+
+const visibleItems = computed(() => pickFormItems(formTreeWithValues.value?.[props.collectionName]?.children, props.fields))
 </script>
 
 <template>
   <template v-if="formTreeWithValues">
     <FormSection
-      v-for="formItem in formTreeWithValues[collectionName].children"
+      v-for="formItem in visibleItems"
       :key="formItem.id"
       v-model="formTreeWithValues"
       :form-item="formItem"

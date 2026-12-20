@@ -21,6 +21,7 @@ import { nodeReference } from '../../../utils/tiptap/drag-handle-reference'
 import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { createPageSelectBinding } from '../../../composables/usePageSelect'
+import { useEditorTabs } from '../../../composables/useEditorTabs'
 
 const props = defineProps({
   draftItem: {
@@ -35,6 +36,10 @@ const { host } = useStudio()
 const { preferences } = useStudioState()
 
 const hasNuxtUI = host.meta.editor.components.hasNuxtUI
+
+// Elkedai: collections with editor `tabs` show a tab bar; the frontmatter node teleports its fields into #elk-page-fields.
+const { layout: tabsLayout, active: activeTab } = useEditorTabs()
+const activeTabConfig = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value))
 
 const {
   customHandlers,
@@ -176,114 +181,137 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
       :current-content="currentContent"
     />
 
-    <UEditor
-      v-slot="{ editor }"
-      v-model="tiptapJSON"
-      class="mb-4 ml-1"
-      content-type="json"
-      :handlers="customHandlers"
-      :image="false"
-      :starter-kit="studioStarterKitOptions"
-      :extensions="createStudioExtensions({
-        placeholder: $t('studio.tiptap.editor.placeholder'),
-        hasNuxtUI,
-        resolveInitialSlot: tag => pickInitialSlot(host.meta.editor.components.get().find(c => c.name === tag)?.meta.slots),
-        additionalExtensions: editorExtensions,
-      })"
+    <ContentEditorTabs
+      v-if="tabsLayout"
+      v-model:active="activeTab"
+      :layout="tabsLayout"
+      class="sticky top-0 z-10 bg-default"
+    />
+
+    <div
+      :id="tabsLayout ? 'elk-tabpanel' : undefined"
+      :role="tabsLayout ? 'tabpanel' : undefined"
+      :aria-labelledby="tabsLayout ? `elk-tab-${activeTab}` : undefined"
     >
-      <UEditorToolbar
-        :editor="editor"
-        :items="toolbarItems"
-        layout="bubble"
-      >
-        <template #link>
-          <TiptapLinkPopover :editor="editor" />
-        </template>
-        <template #span-style>
-          <TiptapSpanStylePopover :editor="editor" />
-        </template>
-        <template #ai-transform>
-          <UTooltip
-            :text="isAISelectionTooLarge(editor) ? $t('studio.tiptap.ai.selectionTooLarge', { max: MAX_AI_SELECTION_LENGTH }) : undefined"
-            :disabled="!isAISelectionTooLarge(editor)"
-          >
-            <UDropdownMenu
-              v-slot="{ open }"
-              :items="getAITransformMenuItems(editor)"
-              :modal="false"
-              :disabled="isAISelectionTooLarge(editor)"
-            >
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                icon="i-lucide-sparkles"
-                :active="open"
-                :disabled="isAISelectionTooLarge(editor)"
-              />
-            </UDropdownMenu>
-          </UTooltip>
-        </template>
-      </UEditorToolbar>
+      <template v-if="tabsLayout">
+        <!-- Task 6: page meta (address/rename) for the tab with `page: true`. -->
+        <div
+          v-if="activeTabConfig?.page"
+          data-slot="page-meta"
+        />
+        <div id="elk-page-fields" />
+      </template>
 
-      <!-- Elkedai: always `fixed` (important: the plugin starts it with an inline `position: absolute`). floating-ui
-           measures against the element's offset parent, so the first hover placed the handle off by its wrapper's offset. -->
-      <UEditorDragHandle
-        v-slot="{ ui }"
-        :editor="editor"
-        :nested="nestedDragHandle"
-        :options="{ strategy: 'fixed' }"
-        class="fixed!"
-        :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
-        @hover="dragHandle.pos = $event.pos"
-        @node-change="setSelectedNode"
+      <UEditor
+        v-show="!tabsLayout || activeTab === tabsLayout.bodyKey"
+        v-slot="{ editor }"
+        v-model="tiptapJSON"
+        class="mb-4 ml-1"
+        content-type="json"
+        :handlers="customHandlers"
+        :image="false"
+        :starter-kit="studioStarterKitOptions"
+        :extensions="createStudioExtensions({
+          placeholder: $t('studio.tiptap.editor.placeholder'),
+          hasNuxtUI,
+          resolveInitialSlot: tag => pickInitialSlot(host.meta.editor.components.get().find(c => c.name === tag)?.meta.slots),
+          additionalExtensions: editorExtensions,
+        })"
       >
-        <UDropdownMenu
-          v-slot="{ open }"
-          :modal="false"
-          :items="dragHandleItems(editor)"
-          :content="{ side: 'left' }"
-          :ui="{ content: 'w-48', label: 'text-xs' }"
-          @update:open="editor.chain().setMeta('lockDragHandle', $event).run()"
+        <UEditorToolbar
+          :editor="editor"
+          :items="toolbarItems"
+          layout="bubble"
         >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            active-variant="soft"
-            size="sm"
-            icon="i-lucide-grip-vertical"
-            :active="open"
-            :class="ui.handle()"
-          />
-        </UDropdownMenu>
-      </UEditorDragHandle>
+          <template #link>
+            <TiptapLinkPopover :editor="editor" />
+          </template>
+          <template #span-style>
+            <TiptapSpanStylePopover :editor="editor" />
+          </template>
+          <template #ai-transform>
+            <UTooltip
+              :text="isAISelectionTooLarge(editor) ? $t('studio.tiptap.ai.selectionTooLarge', { max: MAX_AI_SELECTION_LENGTH }) : undefined"
+              :disabled="!isAISelectionTooLarge(editor)"
+            >
+              <UDropdownMenu
+                v-slot="{ open }"
+                :items="getAITransformMenuItems(editor)"
+                :modal="false"
+                :disabled="isAISelectionTooLarge(editor)"
+              >
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  icon="i-lucide-sparkles"
+                  :active="open"
+                  :disabled="isAISelectionTooLarge(editor)"
+                />
+              </UDropdownMenu>
+            </UTooltip>
+          </template>
+        </UEditorToolbar>
 
-      <TiptapTableGrips :editor="editor" />
+        <!-- Elkedai: always `fixed` (important: the plugin starts it with an inline `position: absolute`). floating-ui
+             measures against the element's offset parent, so the first hover placed the handle off by its wrapper's offset. -->
+        <UEditorDragHandle
+          v-slot="{ ui }"
+          :editor="editor"
+          :nested="nestedDragHandle"
+          :options="{ strategy: 'fixed' }"
+          class="fixed!"
+          :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
+          @hover="dragHandle.pos = $event.pos"
+          @node-change="setSelectedNode"
+        >
+          <UDropdownMenu
+            v-slot="{ open }"
+            :modal="false"
+            :items="dragHandleItems(editor)"
+            :content="{ side: 'left' }"
+            :ui="{ content: 'w-48', label: 'text-xs' }"
+            @update:open="editor.chain().setMeta('lockDragHandle', $event).run()"
+          >
+            <UButton
+              color="neutral"
+              variant="ghost"
+              active-variant="soft"
+              size="sm"
+              icon="i-lucide-grip-vertical"
+              :active="open"
+              :class="ui.handle()"
+            />
+          </UDropdownMenu>
+        </UEditorDragHandle>
 
-      <UEditorSuggestionMenu
-        :editor="editor"
-        :items="suggestionItems"
-        :limit="host.meta.editor.suggestion.limit"
-      />
+        <TiptapTableGrips :editor="editor" />
 
-      <UEditorEmojiMenu
-        :editor="editor"
-        :items="emojiItems"
-      />
+        <UEditorSuggestionMenu
+          :editor="editor"
+          :items="suggestionItems"
+          :limit="host.meta.editor.suggestion.limit"
+        />
 
-      <ContentEditorAIValidation
-        :show="isAIValidationVisible"
-        :rect="aiValidationDomRect"
-        @accept="handleAIAccept"
-        @decline="handleAIDecline"
-      />
+        <UEditorEmojiMenu
+          :editor="editor"
+          :items="emojiItems"
+        />
 
-      <ContentEditorAILanguageSelection
-        :rect="aiLanguageInputDomRect"
-        :show="isAILanguageInputVisible"
-        @submit="(language) => handleLanguageSubmit(language, editor)"
-        @cancel="handleLanguageCancel"
-      />
-    </UEditor>
+        <ContentEditorAIValidation
+          :show="isAIValidationVisible"
+          :rect="aiValidationDomRect"
+          @accept="handleAIAccept"
+          @decline="handleAIDecline"
+        />
+
+        <ContentEditorAILanguageSelection
+          :rect="aiLanguageInputDomRect"
+          :show="isAILanguageInputVisible"
+          @submit="(language) => handleLanguageSubmit(language, editor)"
+          @cancel="handleLanguageCancel"
+        />
+      </UEditor>
+    </div>
   </div>
 </template>
