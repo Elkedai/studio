@@ -8,6 +8,8 @@ import { validateAuthConfig } from './auth'
 import { setExternalMediaStorage, setDefaultMediaStorage } from './medias'
 import { setAIFeature } from './ai'
 import { setupElkedaiAuth } from './elkedai-auth'
+import { assertContentModule, deriveContentOptions } from './elkedai-content-config'
+import type { SiteContentLayout } from './runtime/content/shared/layout'
 import { resolveAuthOptions, type ElkedaiAuthOptions } from './elkedai-auth-config'
 import type { CommandConfig, SuggestionConfig } from '../../app/src/types/editor'
 
@@ -168,6 +170,12 @@ export interface ElkedaiOptions {
    * reaches the browser and only `content/**` and `public/**` can change. GitHub only.
    */
   serverGit?: boolean
+  /**
+   * Content layer: the site's `content.layout.ts` (`defineSiteContent` from `nuxt-studio/layout`). Derives `pageTree`,
+   * `pageIds` and folder labels (keys set here win; labels are merged) and adds `useInternalLinks`, `useSiteMenu`,
+   * `useContentPage`, the `/_p/<pageId>` route and `studioQueryContentPages`. See README "Contentlaag".
+   */
+  content?: SiteContentLayout
   /**
    * New pages and blog posts, and duplicates of pages that have one, get a fixed frontmatter `pageId`
    * (`p_` + 10 characters), so internal links can point at the id instead of the slug. Frontend only: no server routes.
@@ -643,6 +651,19 @@ export default defineNuxtModule<ModuleOptions>({
 
     if (isProdBuild) {
       validateAuthConfig(options)
+    }
+
+    // Elkedai fork: content layer (`elkedai.content`) fills in page tree, page ids and folder labels before any of them is read.
+    if (options.elkedai?.content) {
+      assertContentModule(hasNuxtModule('@nuxt/content', nuxt))
+      options.elkedai = deriveContentOptions(options.elkedai, options.route!)
+      addImports([
+        { name: 'useInternalLinks', from: runtime('./content/composables/useInternalLinks') },
+        { name: 'useSiteMenu', from: runtime('./content/composables/useSiteMenu') },
+        { name: 'useContentPage', from: runtime('./content/composables/useContentPage') },
+      ])
+      addServerImports([{ name: 'studioQueryContentPages', from: runtime('./content/server/utils') }])
+      addServerHandler({ route: '/_p/:id', method: 'get', handler: runtime('./content/server/page-ref.get') })
     }
 
     // Elkedai fork: with `elkedai.customAuth` the AI routes only exist when an AI key is configured at build time.

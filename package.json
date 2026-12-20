@@ -11,6 +11,14 @@
   "type": "module",
   "exports": {
     ".": "./dist/module/module.mjs",
+    "./layout": {
+      "types": "./dist/module/runtime/content/layout-entry.d.ts",
+      "default": "./dist/module/runtime/content/layout-entry.js"
+    },
+    "./content": {
+      "types": "./dist/module/runtime/content/content-entry.d.ts",
+      "default": "./dist/module/runtime/content/content-entry.js"
+    },
     "./app": {
       "types": "./dist/app/main.d.ts",
       "default": "./dist/app/main.js"

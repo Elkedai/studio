@@ -190,6 +190,68 @@ export default defineNitroPlugin((nitroApp) => {
 
 Also on with any `elkedai.auth`: SVG files get a sandbox CSP (an uploaded SVG cannot run scripts on the site).
 
+## Contentlaag (Elkedai fork: `elkedai.content`)
+
+Een site beschrijft zijn content één keer, in `content.layout.ts`. De mappenstructuur ligt vast:
+
+| Map | Inhoud |
+|---|---|
+| `collections/<naam>/<taal>/` | pagina's van een collectie (`pages` vanaf `/`, de andere onder `/<naam>`) |
+| `trees/collections/<taal>/<naam>.yaml` | volgorde van een collectie (`tree: [slug \| { slug: [...] }]`) |
+| `navigation/<handle>.yaml` + `trees/navigation/<handle>.yaml` | menu's (Statamic-navigatiebomen) |
+| `redirects.yml` | 301's van verplaatste pagina's |
+
+```ts
+// content.layout.ts
+import { defineSiteContent } from 'nuxt-studio/layout'
+
+export default defineSiteContent({
+  locale: 'nl',
+  collections: [{ name: 'pages', label: "Pagina's" }, { name: 'diensten', label: 'Diensten' }],
+  flat: [{ collection: 'posts', dir: 'blog', url: '/blog' }], // één bestand per item: <url>/<bestandsnaam>
+  menus: [{ handle: 'main', label: 'Hoofdmenu' }],
+})
+```
+
+```ts
+// content.config.ts: eigen defineCollection en z meegeven (geen tweede @nuxt/content-instantie)
+import { defineCollection, defineContentConfig, z } from '@nuxt/content'
+import { contentHelpers } from 'nuxt-studio/content'
+import layout from './content.layout'
+
+const { pageCollections, structureCollections } = contentHelpers({ defineCollection, z })
+export default defineContentConfig({
+  collections: {
+    ...pageCollections(layout, z.object({ intro: z.string().optional() })), // + pageId
+    ...structureCollections(layout), // trees, navigations, navigationTrees, redirects
+    posts: defineCollection({ type: 'page', source: 'blog/*.md', schema: z.object({ /* ... */ }) }),
+  },
+})
+```
+
+```ts
+// nuxt.config.ts
+import layout from './content.layout'
+import { contentNavItems } from 'nuxt-studio/layout'
+
+studio: {
+  elkedai: {
+    content: layout, // leidt pageTree, pageIds en mappenlabels af; eigen keys winnen, labels worden samengevoegd
+    pageTree: { lockedPages: ['index'] },
+    nav: [{ label: 'Content', items: [...contentNavItems(layout), { label: 'Media', action: { type: 'media' } }] }],
+  },
+}
+```
+
+Daarmee krijgt de site:
+
+- `await useContentPage()`: de pagina op de huidige URL, anders de 301 uit `redirects.yml`, anders een 404. Voor een catch-all-pagina.
+- `await useInternalLinks()`: `resolve('/_p/<pageId>#x')` → het huidige pad van die pagina.
+- `await useSiteMenu('main')`: menu-items met de actuele titel en het pad van de pagina.
+- De route `/_p/<pageId>`: een 302 naar het huidige pad, met de query; een 404 als het id onbekend is.
+- Server: `studioQueryContentPages(event, ['path', 'seo'])` geeft alle pagina's en platte items (bijv. voor een sitemap).
+- Checks voor een content-test (`nuxt-studio/content`): `findMissingPageIds`, `findDuplicatePageIds`, `findDanglingPageRefs` en `checkTrees`.
+
 ## Contributing
 
 You can start contributing by cloning the repository and using the playground in dev mode (set `dev` option to `true`).
