@@ -133,6 +133,63 @@ export default defineNuxtConfig({
 })
 ```
 
+## Login en gebruikers (Elkedai fork: `elkedai.auth`)
+
+Built-in Studio login for sites without OAuth: e-mail + password, then a 6-digit code by e-mail, users (admins
+invite editors), Mijn account (name, password, log out elsewhere), password reset, rate limits and a production
+start check. Turn it on with:
+
+```ts
+studio: {
+  route: '/cms',
+  repository: { provider: 'github', owner: '…', repo: '…', branch: 'main' },
+  elkedai: {
+    serverGit: true, // recommended: the git token stays on the server
+    auth: {
+      // pages: false,     // bring your own pages on the same paths
+      // siteName: 'Doom', // name in mails and on the login pages (or use the hook below)
+      // turnstile: false, // no Cloudflare Turnstile on "wachtwoord vergeten" (rate limits only)
+    },
+    nav: [{ label: 'Beheer', items: [{ label: 'Gebruikers', action: { type: 'users' }, roles: ['admin', 'superadmin'] }, { label: 'Mijn account', action: { type: 'account' } }] }],
+  },
+}
+```
+
+Requirements: the project uses Nuxt pages (an `app/pages/` folder or `pages: true`, and `<NuxtPage />` in `app.vue`);
+without them the build stops with a clear error. The login pages use `elkedai.brandColor` for the button and links;
+a colour below 4.5:1 on white (WCAG AA) falls back to `#111827`.
+
+`auth` implies `customAuth`. Pages: `<route>/inloggen`, `<route>/wachtwoord-vergeten`, `<route>/wachtwoord-instellen`;
+`<route>` itself redirects to the login page or back to the site. API: `/api/auth/{login,code,forgot,password,site}`,
+`/api/studio/users*`, `/api/studio/account*` (no-store; login pages also `noindex` and `Referrer-Policy: no-referrer`).
+
+| Env | |
+|---|---|
+| `NUXT_STUDIO_AUTH_SESSION_SECRET` | ≥ 32 random characters (`openssl rand -hex 32`); production refuses to start without it |
+| `NUXT_SITE_URL` | public https address, used in mail links; production refuses to start without it |
+| `NUXT_STUDIO_GIT_GITHUB_TOKEN` | the token Studio commits with |
+| `NUXT_SMTP_HOST`, `_PORT`, `_SECURE`, `_USER`, `_PASS`, `_FROM` | mail; in dev defaults to Mailpit (`localhost:1025`) |
+| `NUXT_STUDIO_SUPERADMINS` | comma-separated e-mails that are always admin and hidden from the user list |
+| `NUXT_TURNSTILE_SECRET_KEY`, `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Turnstile on "wachtwoord vergeten" (dev: Cloudflare test keys) |
+
+Users live in `.data/auth` (relative to the server's working directory, folder mode 0700; keep it out of git and on a
+shared folder in production). The module mounts Nitro storage `auth` there and replaces any `auth` mount of the site.
+
+First user: `npx studio-user-invite --email jan@klant.nl --name "Jan" --role admin [--site "Naam"] [--route /cms]`
+(in ddev: `ddev exec npx studio-user-invite …`; mail lands in Mailpit locally).
+
+Site name from your own content: a Nitro plugin with the `studio:auth:site-name` hook:
+
+```ts
+export default defineNitroPlugin((nitroApp) => {
+  nitroApp.hooks.hook('studio:auth:site-name', async (ctx) => {
+    ctx.name = (await queryCollection(ctx.event, 'settings').first())?.siteName
+  })
+})
+```
+
+Also on with any `elkedai.auth`: SVG files get a sandbox CSP (an uploaded SVG cannot run scripts on the site).
+
 ## Contributing
 
 You can start contributing by cloning the repository and using the playground in dev mode (set `dev` option to `true`).

@@ -31,6 +31,12 @@ declare module '#build/studio-assets' {
   export const externalAssetsStorage: Storage | null
 }
 
+declare module '#studio-elkedai/site-config' {
+  import type { H3Event } from 'h3'
+
+  export function getSiteConfig(event: H3Event): { url?: string }
+}
+
 declare module 'nitropack' {
   import type { StudioUser } from 'nuxt-studio/app'
   import type { H3Event } from 'h3'
@@ -38,5 +44,7 @@ declare module 'nitropack' {
   interface NitroRuntimeHooks {
     'studio:auth:login': (payload: { user: StudioUser, event: H3Event }) => void
     'studio:auth:logout': (payload: { user: StudioUser, event: H3Event }) => void
+    /** Elkedai fork (`elkedai.auth`): set `ctx.name` to the site name for login pages and mails. */
+    'studio:auth:site-name': (ctx: { event: H3Event, name?: string }) => void | Promise<void>
   }
 }
