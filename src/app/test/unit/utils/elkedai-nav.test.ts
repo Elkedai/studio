@@ -25,6 +25,7 @@ describe('resolveNavTarget', () => {
     expect(resolveNavTarget({ type: 'users' }, root)).toBe('users')
     expect(resolveNavTarget({ type: 'account' }, root)).toBe('account')
     expect(resolveNavTarget({ type: 'activity' }, root)).toBe('activity')
+    expect(resolveNavTarget({ type: 'menu', name: 'main' }, root)).toBe('menu')
     expect(resolveNavTarget({ type: 'folder', name: 'missing' }, root)).toBeNull()
   })
 })

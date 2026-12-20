@@ -17,6 +17,7 @@ import Users from './pages/users.vue'
 import Section from './pages/section.vue'
 import Account from './pages/account.vue'
 import Activity from './pages/activity.vue'
+import Menu from './pages/menu.vue'
 import { i18nPluralizationRulesMap } from './localizationRules/index.ts'
 
 if (typeof window !== 'undefined' && 'customElements' in window) {
@@ -75,6 +76,12 @@ if (typeof window !== 'undefined' && 'customElements' in window) {
               name: 'activity',
               path: '/activity',
               component: Activity,
+            },
+            // Elkedai fork: Navigatie → a site menu (Statamic navigation tree).
+            {
+              name: 'menu',
+              path: '/menu/:name',
+              component: Menu,
             },
             {
               name: 'section',

@@ -10,6 +10,8 @@ export type ElkedaiNavAction
     | { type: 'account' }
     /** Activiteit (pages/activity.vue): recent publications, from `/__nuxt_studio/git/commits` (needs `serverGit`). */
     | { type: 'activity' }
+    /** A site menu (pages/menu.vue), Statamic-style: `content/navigation/<name>.yaml` + `content/trees/navigation/<name>.yaml`. */
+    | { type: 'menu', name: string }
 
 export interface ElkedaiNavItem {
   label: string
@@ -69,8 +71,10 @@ export interface ElkedaiPageTreeOptions {
   reservedSlugs?: string[]
   /** Folder of the pages, relative to the content root. Default `pages` (e.g. `collections/pages/nl`, Statamic-style). */
   root?: string
-  /** Data file with the order as `tree: [slug | { slug: [...] }]` (e.g. `trees/collections/nl/pages.yaml`). Set: file
-   *  names carry no number and a move only rewrites this file. Unset: numeric prefixes in the file names. */
+  /**
+   * Data file with the order as `tree: [slug | { slug: [...] }]` (e.g. `trees/collections/nl/pages.yaml`). Set: file
+   *  names carry no number and a move only rewrites this file. Unset: numeric prefixes in the file names.
+   */
   orderFile?: string
   /** More sortable collections, each a flat list (no nesting) under its own URL, e.g. diensten at /diensten. */
   collections?: ElkedaiTreeCollection[]

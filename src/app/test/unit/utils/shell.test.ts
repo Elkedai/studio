@@ -45,6 +45,12 @@ describe('isNavActionActive', () => {
     expect(isNavActionActive(action, { route: 'content', fsPath: 'pages/settings.yml' })).toBe(false)
   })
 
+  it('menu: active on that menu\'s screen only', () => {
+    expect(isNavActionActive({ type: 'menu', name: 'main' }, { route: 'menu', fsPath: '', param: 'main' })).toBe(true)
+    expect(isNavActionActive({ type: 'menu', name: 'main' }, { route: 'menu', fsPath: '', param: 'footer' })).toBe(false)
+    expect(isNavActionActive({ type: 'menu', name: 'main' }, { route: 'content', fsPath: 'main' })).toBe(false)
+  })
+
   it('account and activity: active on their own screen only', () => {
     expect(isNavActionActive({ type: 'account' }, { route: 'account', fsPath: 'pages' })).toBe(true)
     expect(isNavActionActive({ type: 'account' }, { route: 'activity', fsPath: 'pages' })).toBe(false)
