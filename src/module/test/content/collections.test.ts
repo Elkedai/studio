@@ -30,6 +30,26 @@ describe('contentHelpers', () => {
     expect(cols.team!.schema.safeParse({ pageId: 'x' }).success).toBe(false)
   })
 
+  it('accepts a schema per collection', () => {
+    const base = z.object({ intro: z.string().optional() })
+    const cols = helpers.pageCollections(layout, name => name === 'team' ? base.extend({ person: z.string().optional() }) : base)
+    expect(Object.keys(cols.team!.schema.shape)).toContain('person')
+    expect(Object.keys(cols.pages!.schema.shape)).not.toContain('person')
+    expect(Object.keys(cols.pages!.schema.shape)).toContain('pageId')
+  })
+
+  it('keeps root editor tabs after pageId is added', () => {
+    const tabs = [{ key: 'inhoud', label: 'Inhoud' }]
+    const base = z.object({ intro: z.string().optional() }).editor({ tabs })
+    const cols = helpers.pageCollections(layout, base)
+    expect(cols.pages!.schema._def.editor.tabs).toEqual(tabs)
+    expect(cols.team!.schema._def.editor.tabs).toEqual(tabs)
+    const other = [{ key: 'seo', label: 'SEO' }]
+    cols.team!.schema.editor({ tabs: other })
+    expect(cols.team!.schema._def.editor.tabs).toEqual(other)
+    expect(cols.pages!.schema._def.editor.tabs).toEqual(tabs)
+  })
+
   it('structureCollections: order trees, menus and redirects at the fixed paths', () => {
     const cols = helpers.structureCollections(layout)
     expect(Object.keys(cols)).toEqual(['trees', 'navigations', 'navigationTrees', 'redirects'])

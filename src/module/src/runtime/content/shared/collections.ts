@@ -34,11 +34,12 @@ export function contentHelpers<C>({ defineCollection, z }: ContentLibs<C>) {
     z.string().editor({ label, input: LINK_INPUT, description })
 
   /** One page collection per layout collection: content/collections/<name>/<locale>/, `schema` plus `pageId`. */
-  function pageCollections(layout: SiteContentLayout, schema: ObjectSchema): Record<string, C> {
+  function pageCollections(layout: SiteContentLayout, schema: ObjectSchema | ((name: string) => ObjectSchema)): Record<string, C> {
     return Object.fromEntries(collectionNames(layout).map(name => [name, defineCollection({
       type: 'page',
       source: { include: `${pagesRoot(layout, name)}**/*.md`, prefix: collectionBase(name) },
-      schema: schema.extend({ pageId }),
+      // zod3 `extend` spreads `_def`, so root `.editor({ tabs, fieldTabs })` survives; `.editor()` assigns a new object per schema.
+      schema: (typeof schema === 'function' ? schema(name) : schema).extend({ pageId }),
     })]))
   }
 
