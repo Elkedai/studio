@@ -42,7 +42,35 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
     return original === modified
   }
 
-  async function update(fsPath: string, document: DatabaseItem): Promise<DraftItem<DatabaseItem>> {
+  // Elkedai fork: updates still running per file (the editor does not await them), see flush.
+  const pendingUpdates = new Map<string, Set<Promise<unknown>>>()
+
+  function update(fsPath: string, document: DatabaseItem): Promise<DraftItem<DatabaseItem>> {
+    const run = applyUpdate(fsPath, document)
+    const running = pendingUpdates.get(fsPath) ?? new Set<Promise<unknown>>()
+    running.add(run)
+    pendingUpdates.set(fsPath, running)
+    run.catch(() => {}).finally(() => {
+      running.delete(run)
+      if (!running.size && pendingUpdates.get(fsPath) === running) pendingUpdates.delete(fsPath)
+    })
+    return run
+  }
+
+  /**
+   * Elkedai fork: wait until every update of `fsPath` started so far has finished (the draft holds the latest
+   * document and its save ran), so e.g. a rename copies the latest content. A failed save is not rethrown here:
+   * its own caller reports it.
+   */
+  async function flush(fsPath: string): Promise<void> {
+    let running = pendingUpdates.get(fsPath)
+    while (running?.size) {
+      await Promise.allSettled([...running])
+      running = pendingUpdates.get(fsPath)
+    }
+  }
+
+  async function applyUpdate(fsPath: string, document: DatabaseItem): Promise<DraftItem<DatabaseItem>> {
     const existingItem = list.value.find(item => item.fsPath === fsPath) as DraftItem<DatabaseItem>
     if (!existingItem) {
       throw new Error(`Draft file not found for document fsPath: ${fsPath}`)
@@ -79,7 +107,8 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
     return existingItem
   }
 
-  async function rename(items: { fsPath: string, newFsPath: string }[]) {
+  // Elkedai fork: `document` is the content to move; default the draft's modified document, else the database item.
+  async function rename(items: { fsPath: string, newFsPath: string, document?: DatabaseItem }[]) {
     for (const item of items) {
       const { fsPath, newFsPath } = item
 
@@ -89,7 +118,7 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
         throw new Error(`Database item not found for document fsPath: ${fsPath}`)
       }
 
-      const modifiedDbItem = existingDraftToRename?.modified || dbItemToRename
+      const modifiedDbItem = item.document || existingDraftToRename?.modified || dbItemToRename
       let originalDbItem: DatabaseItem | undefined = dbItemToRename
       if (existingDraftToRename) {
         originalDbItem = existingDraftToRename.original
@@ -187,6 +216,7 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
     get,
     create,
     update,
+    flush,
     applyFormatting,
     remove,
     revert,

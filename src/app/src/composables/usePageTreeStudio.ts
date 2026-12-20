@@ -25,14 +25,18 @@ export function usePageTreeStudio(): PageTreeStudio {
         // so moving a page back before publishing would fail. The caller guarantees the target file does not
         // exist, so any entry there is stale: drop it and keep its original, so publishing treats the file as
         // changed in place instead of deleted and created again.
+        // An editor save may still be running (not awaited): wait for it, then move its latest content. In dev the
+        // database only sees the write later (file watcher), so the entry's document is the one to copy.
+        await draft.flush(fsPath)
+        const latest = entries().find(entry => entry.fsPath === fsPath)?.modified
         const stale = entries().find(entry => entry.fsPath === newFsPath)
         if (stale) setEntries(entries().filter(entry => entry !== stale))
         // Dev: the file watcher reports the deleted old path as an "update" while rename() is still running; the
-        // handler then finds the old entry without a document ("Unconsistent state"). Edits are on disk in dev,
-        // so drop the old entry first. In production the entry records the deletion for publishing.
+        // handler then finds the old entry without a document ("Unconsistent state"), so drop the old entry first
+        // (its latest document is passed along). In production the entry records the deletion for publishing.
         if (isDev()) setEntries(entries().filter(entry => entry.fsPath !== fsPath))
         try {
-          await draft.rename([{ fsPath, newFsPath }])
+          await draft.rename([{ fsPath, newFsPath, document: latest }])
         }
         catch (cause) {
           // Put the stale entry back: it may record a deletion that must still be published.
