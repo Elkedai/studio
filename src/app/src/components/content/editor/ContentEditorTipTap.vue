@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { PropType } from 'vue'
+import type { FunctionalComponent, PropType } from 'vue'
 import type { JSONContent } from '@tiptap/vue-3'
 import type { MarkdownDocument } from 'comark'
 import type { DraftItem, DatabasePageItem } from '../../../types'
-import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick, onBeforeUnmount, h } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { useStudioState } from '../../../composables/useStudioState'
 import { comarkToTiptap } from '../../../utils/tiptap/comarkToTiptap'
@@ -13,6 +13,7 @@ import { pickInitialSlot } from '../../../utils/tiptap/handlers'
 import { studioStarterKitOptions, createStudioExtensions } from '../../../utils/tiptap/studio-extensions'
 import TiptapSpanStylePopover from '../../tiptap/TiptapSpanStylePopover.vue'
 import TiptapTableGrips from '../../tiptap/TiptapTableGrips.vue'
+import ContentPageMeta from './ContentPageMeta.vue'
 import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
@@ -40,6 +41,14 @@ const hasNuxtUI = host.meta.editor.components.hasNuxtUI
 // Elkedai: collections with editor `tabs` show a tab bar; the frontmatter node teleports its fields into #elk-page-fields.
 const { layout: tabsLayout, active: activeTab } = useEditorTabs()
 const activeTabConfig = computed(() => tabsLayout.value?.tabs.find(t => t.key === activeTab.value))
+// Tab panel wrapper only with tabs: collections without tabs keep exactly the old markup. tabindex 0: the panel can
+// lack focusable content (ARIA APG tabs).
+const tabPanelAttrs = computed(() => tabsLayout.value
+  ? { 'id': 'elk-tabpanel', 'role': 'tabpanel', 'tabindex': 0, 'aria-labelledby': `elk-tab-${activeTab.value}` }
+  : null)
+const TabPanel: FunctionalComponent<{ attrs: Record<string, unknown> | null }> = (panelProps, { slots }) =>
+  panelProps.attrs ? h('div', panelProps.attrs, slots.default?.()) : slots.default?.()
+TabPanel.props = ['attrs']
 
 const {
   customHandlers,
@@ -188,17 +197,19 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
       class="sticky top-0 z-10 bg-default"
     />
 
-    <div
-      :id="tabsLayout ? 'elk-tabpanel' : undefined"
-      :role="tabsLayout ? 'tabpanel' : undefined"
-      :aria-labelledby="tabsLayout ? `elk-tab-${activeTab}` : undefined"
-    >
+    <TabPanel :attrs="tabPanelAttrs">
       <template v-if="tabsLayout">
-        <!-- Task 6: page meta (address/rename) for the tab with `page: true`. -->
         <div
           v-if="activeTabConfig?.page"
           data-slot="page-meta"
-        />
+        >
+          <ContentPageMeta
+            :fs-path="draftItem.fsPath"
+            :path="typeof document?.path === 'string' ? document.path : undefined"
+            :page-id="typeof document?.pageId === 'string' ? document.pageId : undefined"
+            :hint="activeTabConfig.hint"
+          />
+        </div>
         <div id="elk-page-fields" />
       </template>
 
@@ -312,6 +323,6 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
           @cancel="handleLanguageCancel"
         />
       </UEditor>
-    </div>
+    </TabPanel>
   </div>
 </template>

@@ -28,7 +28,7 @@ export function findNode(nodes: PageNode[], id: string): PageNode | undefined {
   }
 }
 
-function findNodeByFsPath(nodes: PageNode[], fsPath: string): PageNode | undefined {
+export function findNodeByFsPath(nodes: PageNode[], fsPath: string): PageNode | undefined {
   for (const node of nodes) {
     if (node.fsPath === fsPath) return node
     const found = findNodeByFsPath(node.children, fsPath)
