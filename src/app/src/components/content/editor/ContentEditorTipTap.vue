@@ -24,6 +24,7 @@ import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-re
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { createPageSelectBinding } from '../../../composables/usePageSelect'
 import { useEditorTabs } from '../../../composables/useEditorTabs'
+import { pickFieldsSummary } from '../../../utils/editor-tabs'
 import { useAI } from '../../../composables/useAI'
 import { useStorage } from '@vueuse/core'
 import { findFrontmatterNode, setFrontmatter } from '../../../utils/tiptap/frontmatter-node'
@@ -50,6 +51,7 @@ const collection = computed(() => host.collection.getByFsPath(props.draftItem.fs
 // Body tab fields (e.g. a hero) form one collapsible group above the content; open/closed is remembered.
 const isBodyTab = computed(() => Boolean(tabsLayout.value && activeTab.value === tabsLayout.value.bodyKey))
 const bodyFieldsCollapsed = useStorage('studio-body-fields-collapsed', false)
+const bodyFieldsSummary = computed(() => pickFieldsSummary(tabFrontmatter.value, activeTabConfig.value?.fieldsSummary))
 // Same rule as the frontmatter NodeView: no page settings for AI context files (.studio folder).
 const ai = useAI(host)
 const isAIContextFile = computed(() => Boolean(ai.enabled && ai.contextFolder && props.draftItem.fsPath.startsWith(ai.contextFolder)))
@@ -260,7 +262,7 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
           >
             <button
               type="button"
-              class="group flex w-full min-h-7 items-center gap-2 -mx-1 px-1 rounded-md hover:bg-muted/50 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="group flex w-full min-w-0 min-h-7 items-center gap-2 -mx-1 px-1 rounded-md hover:bg-muted/50 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               :aria-expanded="!bodyFieldsCollapsed"
               aria-controls="elk-body-fields"
               data-slot="body-fields-toggle"
@@ -271,13 +273,18 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
                 :name="bodyFieldsCollapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
                 class="size-3.5 text-muted group-hover:text-default transition-colors duration-150"
               />
-              <span class="text-[13px] font-medium text-default">
+              <span class="text-[13px] font-medium text-default shrink-0">
                 {{ activeTabConfig?.fieldsLabel || activeTabConfig?.label }}
               </span>
+              <span
+                v-if="bodyFieldsCollapsed && bodyFieldsSummary"
+                class="min-w-0 truncate text-[13px] text-muted"
+              >· {{ bodyFieldsSummary }}</span>
               <UBadge
                 color="neutral"
                 variant="subtle"
                 size="xs"
+                class="shrink-0"
               >
                 {{ $t('studio.tiptap.element.props.fieldsCount', activeTabFields.length) }}
               </UBadge>

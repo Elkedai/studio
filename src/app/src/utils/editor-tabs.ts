@@ -1,7 +1,7 @@
 import type { Draft07 } from '@nuxt/content'
 import { HIDDEN_CONTENT_KEYS } from './form'
 
-export interface EditorTabConfig { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string }
+export interface EditorTabConfig { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string, fieldsSummary?: string[] }
 export interface EditorTab extends EditorTabConfig { fields: string[] }
 export interface EditorTabsLayout { tabs: EditorTab[], bodyKey: string }
 
@@ -54,4 +54,14 @@ export function resolveEditorTabs(schema: Draft07, collectionName: string, fallb
 /** Returns the remembered tab when it exists in this layout, else the first tab. */
 export function pickTab(layout: EditorTabsLayout, remembered: string | undefined): string {
   return remembered && layout.tabs.some(t => t.key === remembered) ? remembered : layout.tabs[0]!.key
+}
+
+/** First filled (trimmed, non-empty string) value of `keys` in `values`: the summary of a collapsed field group. */
+export function pickFieldsSummary(values: Record<string, unknown> | null, keys: string[] | undefined): string | undefined {
+  if (!values || !keys) return undefined
+  for (const key of keys) {
+    const value = values[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return undefined
 }

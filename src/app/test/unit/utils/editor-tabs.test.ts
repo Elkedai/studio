@@ -1,6 +1,6 @@
 import type { Draft07 } from '@nuxt/content'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { resolveEditorTabs, pickTab } from '../../../src/utils/editor-tabs'
+import { resolveEditorTabs, pickTab, pickFieldsSummary } from '../../../src/utils/editor-tabs'
 
 function schemaOf(editor: Record<string, unknown> | undefined, properties: Record<string, unknown>): Draft07 {
   return {
@@ -111,5 +111,22 @@ describe('pickTab', () => {
 
   it('falls back to the first tab when nothing is remembered', () => {
     expect(pickTab(layout(), undefined)).toBe('inhoud')
+  })
+})
+
+describe('pickFieldsSummary', () => {
+  const keys = ['heroTitle', 'title']
+  it('takes the first filled key', () => {
+    expect(pickFieldsSummary({ heroTitle: '', title: 'Home' }, keys)).toBe('Home')
+    expect(pickFieldsSummary({ heroTitle: 'Kop', title: 'Home' }, keys)).toBe('Kop')
+  })
+  it('treats whitespace as empty and skips non-strings', () => {
+    expect(pickFieldsSummary({ heroTitle: '   ', title: ' Home ' }, keys)).toBe('Home')
+    expect(pickFieldsSummary({ heroTitle: 3, title: 'Home' }, keys)).toBe('Home')
+  })
+  it('returns undefined without values, keys or a filled key', () => {
+    expect(pickFieldsSummary(null, keys)).toBeUndefined()
+    expect(pickFieldsSummary({ title: 'Home' }, undefined)).toBeUndefined()
+    expect(pickFieldsSummary({ heroTitle: '', title: '' }, keys)).toBeUndefined()
   })
 })

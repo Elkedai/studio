@@ -161,7 +161,7 @@ export interface ElkedaiOptions {
    * `type: 'page'` collections, so tab lists must come from here. Per-field `$content.editor.tab` still works.
    */
   editorTabs?: Record<string, {
-    tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string }[]
+    tabs: { key: string, label: string, icon?: string, body?: boolean, page?: boolean, hint?: string, fieldsLabel?: string, fieldsSummary?: string[] }[]
     fieldTabs?: Record<string, string>
   }>
   /**
