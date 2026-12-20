@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { useStudioState } from './composables/useStudioState'
 import * as locales from '@nuxt/ui/locale'
 import { showStudioTabs } from './utils/breadcrumb'
-import { brandColorCss } from './utils/brand'
+import { themeCss } from '../../module/src/runtime/theme/css'
 import elkedaiTheme from './assets/css/elkedai-theme.css?raw'
 import ShellPageLinkMenu from './components/shell/ShellPageLinkMenu.vue'
 
@@ -46,7 +46,7 @@ onMounted(() => {
   if (!Object.keys(host.meta.elkedai ?? {}).length || !(root instanceof ShadowRoot) || root.querySelector('style[data-elkedai-theme]')) return
   const style = document.createElement('style')
   style.setAttribute('data-elkedai-theme', '')
-  style.textContent = `${elkedaiTheme}\n${brandColorCss(host.meta.elkedai?.brandColor)}`
+  style.textContent = `${themeCss(host.meta.elkedai)}\n${elkedaiTheme}`
   root.append(style)
 })
 

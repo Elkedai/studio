@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, useFetch, useHead, useRuntimeConfig } from '#imports'
-import { readablePrimary } from '../../auth/contrast'
+import { authVars } from '../../theme/css'
+import type { ThemeOptions } from '../../theme/tokens'
 
 /**
  * Elkedai fork (`elkedai.auth`): frame of the login pages. Own styles (classes `sa-*`), so the pages look the same
- * whatever CSS the site has. Colours meet WCAG AA on white; the brand colour is `elkedai.brandColor` (default #111827; one below 4.5:1 on white falls back to it).
+ * whatever CSS the site has. Colours come from the shared Studio design tokens (`elkedai.brandColor` / `elkedai.accentColor`; unreadable values fall back to the defaults).
  */
 const config = useRuntimeConfig()
-const brandColor = computed(() => readablePrimary((config.public.studio as { elkedai?: { brandColor?: string } }).elkedai?.brandColor))
+const vars = computed(() => authVars((config.public.studio as { elkedai?: ThemeOptions }).elkedai ?? {}))
 const { data: site } = await useFetch<{ name: string }>('/api/auth/site', { key: 'studio-auth-site' })
 
 // Account pages are not for search engines (the server also sends X-Robots-Tag).
@@ -17,7 +18,7 @@ useHead({ meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 <template>
   <div
     class="studio-auth"
-    :style="{ '--sa-primary': brandColor }"
+    :style="vars"
   >
     <main
       id="main"
@@ -34,14 +35,6 @@ useHead({ meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 
 <style>
 .studio-auth {
-  --sa-text: #1a1a1a;
-  --sa-muted: #4a4a4a;
-  --sa-bg: #ffffff;
-  --sa-surface: #f4f5f7;
-  --sa-focus: #b35c00;
-  --sa-border: #6b7280; /* 4.8:1 on white */
-  --sa-error: #b91c1c; /* 6.5:1 on white */
-  --sa-success: #15803d;
   --sa-radius: 0.5rem;
   box-sizing: border-box;
   min-height: 100vh;
@@ -58,7 +51,7 @@ useHead({ meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 .studio-auth a { color: var(--sa-primary); }
 .studio-auth :focus-visible { outline: 3px solid var(--sa-focus); outline-offset: 2px; }
 .studio-auth p { margin: 0; }
-.sa-card { width: min(26rem, 100%); padding: 2rem; background: var(--sa-bg); border: 1px solid #d0d4da; border-radius: 0.75rem; }
+.sa-card { width: min(26rem, 100%); padding: 2rem; background: var(--sa-bg); border: 1px solid var(--sa-line); border-radius: 0.75rem; }
 .studio-auth .sa-site { display: inline-block; margin-bottom: 1.5rem; font-weight: 700; color: var(--sa-text); text-decoration: none; }
 .sa-title { margin: 0 0 1.25rem; font-size: 1.5rem; line-height: 1.3; }
 .studio-auth .sa-intro { margin: 0 0 1.25rem; color: var(--sa-muted); }

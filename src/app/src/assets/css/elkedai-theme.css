@@ -1,28 +1,9 @@
 /*
- * Elkedai theme for the Studio editor UI. Injected last into the shadow root by app.vue when
- * `studio.elkedai` is configured (plain Studio otherwise). Studio is built on Nuxt UI: overrides its
- * --ui-* tokens and a few Studio views. Brand colour: `studio.elkedai.brandColor` (keep AA contrast).
+ * Elkedai theme for the Studio editor UI. Injected into the shadow root by app.vue when
+ * `studio.elkedai` is configured (plain Studio otherwise), after the generated token block
+ * (themeCss: --st-* tokens and the --ui-* mapping). Studio is built on Nuxt UI: overrides a few
+ * Studio views. Colours: `studio.elkedai.brandColor` / `accentColor` (keep AA contrast).
  */
-:host,
-.light {
-  --ui-primary: #111827;          /* neutral near-black, 17.7:1 on white */
-  --ui-text: #1f2937;
-  --ui-text-highlighted: #111827;
-  --ui-text-toned: #374151;
-  --ui-text-muted: #4b5563;       /* 7.6:1 */
-  --ui-text-dimmed: #6b7280;      /* 4.8:1 — default was too light for AA */
-  --ui-border: #e5e7eb;
-  --ui-border-muted: #eef0f3;
-  --ui-border-accented: #d1d5db;
-  --ui-bg-muted: #f9fafb;
-  --ui-bg-elevated: #f3f4f6;
-  --ui-bg-accented: #e5e7eb;
-}
-
-.dark {
-  --ui-primary: #f3f4f6;
-}
-
 /* Flat look: no drop shadows. Only --tw-shadow is reset, so focus rings (also box-shadow) keep working. */
 .shadow-xs,
 .shadow-sm,
@@ -482,8 +463,16 @@ summary:focus-visible,
 [role="menuitem"]:focus-visible,
 [tabindex]:not([tabindex="-1"], [contenteditable]):focus-visible {
   /* !important: Nuxt UI's focus-visible utilities out-rank an element selector. */
-  outline: 2px solid var(--ui-primary) !important;
+  outline: 2px solid var(--st-accent) !important;
   outline-offset: 2px !important;
+}
+
+/* UInput/UTextarea draw focus as `focus-visible:ring-primary` (ring colour via --tw-ring-color) plus a
+ * 25% tint outline. Make the ring the accent, like every other control. */
+input:focus-visible,
+textarea:focus-visible,
+[role="combobox"]:focus-visible {
+  --tw-ring-color: var(--st-accent) !important;
 }
 
 /* Floating layers (tooltips, menus, popovers) come with z-index: auto; keep them above the app shell's

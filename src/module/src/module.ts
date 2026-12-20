@@ -243,10 +243,15 @@ export interface ElkedaiOptions {
    */
   highlight?: boolean
   /**
-   * Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Keep 4.5:1 contrast with white.
+   * Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Must be hex (`#rgb`/`#rrggbb`) with 4.5:1 contrast on white;
+   * otherwise the default `#111827` is used and a console warning is logged.
    * Setting any `studio.elkedai` option also turns on the Elkedai theme.
    */
   brandColor?: string
+  /**
+   * Focus, selection and links, e.g. `#1d4ed8`. Hex, 4.5:1 on white and on the canvas grey; otherwise the default blue.
+   */
+  accentColor?: string
   /**
    * App shell (Evrdai-like): main sidebar with the site name, `nav` and the account; a top bar with the
    * breadcrumb and publish button; the editor panel between them and the site. From 768px wide.

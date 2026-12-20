@@ -56,8 +56,13 @@ export interface ElkedaiOptions {
   pageTree?: ElkedaiPageTreeOptions
   /** Outline the site section of the block being edited in the page editor. */
   highlight?: boolean
-  /** Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Keep 4.5:1 contrast with white. */
+  /**
+   * Studio's primary colour (buttons, active items), e.g. `#2b5fad`. Must be hex (`#rgb`/`#rrggbb`) with
+   * 4.5:1 contrast on white; otherwise the default `#111827` is used and a console warning is logged.
+   */
   brandColor?: string
+  /** Focus, selection and links, e.g. `#1d4ed8`. Hex, 4.5:1 on white and on the canvas grey; otherwise the default blue. */
+  accentColor?: string
   /**
    * App shell: main sidebar (site name, `nav`, account), a top bar (breadcrumb, publish) and the editor
    * panel next to the site. From 768px wide. `title`: site name, or read from a data file field.
