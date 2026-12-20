@@ -167,6 +167,11 @@ export interface ElkedaiOptions {
    */
   pageIds?: boolean
   /**
+   * Editor-hidden frontmatter keys the site writes itself (e.g. `['importedFrom']`): kept on save. Studio otherwise
+   * drops hidden keys, assuming a module generates them. `pageId` is kept anyway when `pageIds` is on.
+   */
+  keepHiddenKeys?: string[]
+  /**
    * Display names for content folders, by exact path. Example: `{ pages: "Pagina's" }`.
    */
   folderLabels?: Record<string, string>
@@ -190,7 +195,17 @@ export interface ElkedaiOptions {
    * `redirectsFile`: data file with `redirects: [{ from, to }]` for the 301s of changed URLs (default `redirects.yml`).
    * `reservedSlugs`: top-level slugs the site uses itself (e.g. `['cms']`), no page may take them.
    */
-  pageTree?: { lockedPages?: string[], redirectsFile?: string, reservedSlugs?: string[] }
+  pageTree?: {
+    lockedPages?: string[]
+    redirectsFile?: string
+    reservedSlugs?: string[]
+    /** Folder of the pages (default `pages`; e.g. `collections/pages/nl`). */
+    root?: string
+    /** Order file `tree: [slug | { slug: [...] }]`: no numbers in file names, a move only rewrites this file. */
+    orderFile?: string
+    /** Flat sortable collections under their own URL: `{ root, orderFile, base }` (e.g. diensten at /diensten). */
+    collections?: Array<{ root: string, orderFile: string, base: string }>
+  }
   /**
    * "Focuspunt kiezen" picker under `<name><suffix>` text fields that sit next to an image field `<name>`
    * (e.g. image + imageFocus). Stores "x% y%" or "x% y% zoom". Suffix default `Focus`.

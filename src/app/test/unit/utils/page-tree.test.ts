@@ -247,6 +247,7 @@ describe('planDelete', () => {
       ok: true,
       fsPaths: ['pages/1.over-ons/index.md', 'pages/1.over-ons/1.team.md'],
       routes: ['/over-ons', '/over-ons/team'],
+      order: ['blog', 'contact'],
     })
   })
 
@@ -350,5 +351,84 @@ describe('reserved slugs (e.g. the site\'s /cms login)', () => {
     const t = tree([{ fsPath: 'pages/1.over-ons/2.cms.md', title: 'CMS' }])
     assert.equal(canMove(t, '/over-ons/cms', { parentId: null, index: 0 }, RESERVED), 'Het adres "cms" is gereserveerd voor de website zelf.')
     assert.equal(canMove(t, '/over-ons/cms', { parentId: '/contact', index: 0 }, RESERVED), null)
+  })
+})
+
+// Order file (Statamic-style tree): no numbers in file names, a move only changes the order.
+describe('order file layout', () => {
+  const ROOT = 'collections/pages/nl'
+  const FILES = [
+    { fsPath: `${ROOT}/index.md`, title: 'Home' },
+    { fsPath: `${ROOT}/contact.md`, title: 'Contact' },
+    { fsPath: `${ROOT}/over-ons/index.md`, title: 'Over ons' },
+    { fsPath: `${ROOT}/over-ons/team.md`, title: 'Team' },
+    { fsPath: `${ROOT}/werkwijze.md`, title: 'Werkwijze' },
+    { fsPath: `${ROOT}/zonder-plek.md`, title: 'Zonder plek' },
+  ]
+  const ORDER = ['werkwijze', { 'over-ons': ['team'] }, 'contact']
+  const LAYOUT = { root: ROOT, order: ORDER }
+  const ordered = () => buildPageTree(FILES, LOCKED, LAYOUT)
+  const routes = (nodes) => nodes.map(n => n.route)
+
+  test('builds the tree in file order; unlisted pages last; Home first', () => {
+    assert.deepEqual(routes(ordered()), ['/', '/werkwijze', '/over-ons', '/contact', '/zonder-plek'])
+    assert.deepEqual(routes(ordered()[2].children), ['/over-ons/team'])
+  })
+
+  test('a move only rewrites the order: no renames, no redirects', () => {
+    const result = planMove(ordered(), '/contact', { parentId: null, index: 0 }, [], LAYOUT)
+    assert.equal(result.ok, true)
+    assert.deepEqual([result.renames, result.redirects], [[], []])
+    assert.deepEqual(result.order, ['contact', 'werkwijze', { 'over-ons': ['team'] }, 'zonder-plek'])
+  })
+
+  test('nesting moves one file (no number) and adds a redirect', () => {
+    const result = planMove(ordered(), '/contact', { parentId: '/over-ons', index: 1 }, [], LAYOUT)
+    assert.deepEqual(result.renames, [{ fsPath: `${ROOT}/contact.md`, newFsPath: `${ROOT}/over-ons/contact.md` }])
+    assert.deepEqual(result.redirects, [{ from: '/contact', to: '/over-ons/contact' }])
+    assert.deepEqual(result.order, ['werkwijze', { 'over-ons': ['team', 'contact'] }, 'zonder-plek'])
+  })
+
+  test('a slug change renames only that page (and its children), never its siblings', () => {
+    const result = planRenameSlug(ordered(), '/over-ons', 'wie-wij-zijn', [], LAYOUT)
+    assert.deepEqual(result.renames.map(r => r.newFsPath).sort(), [`${ROOT}/wie-wij-zijn/index.md`, `${ROOT}/wie-wij-zijn/team.md`])
+    assert.deepEqual(result.order, ['werkwijze', { 'wie-wij-zijn': ['team'] }, 'contact', 'zonder-plek'])
+  })
+
+  test('a new page has no number and is appended to the order', () => {
+    assert.deepEqual(newPage(ordered(), 'Nieuw', [], LAYOUT), {
+      fsPath: `${ROOT}/nieuw.md`,
+      route: '/nieuw',
+      order: ['werkwijze', { 'over-ons': ['team'] }, 'contact', 'zonder-plek', 'nieuw'],
+    })
+  })
+
+  test('delete drops the page and its children from the order', () => {
+    const result = planDelete(ordered(), '/over-ons')
+    assert.deepEqual(result.order, ['werkwijze', 'contact', 'zonder-plek'])
+  })
+})
+
+describe('flat collection layout', () => {
+  const ROOT = 'collections/diensten/nl'
+  const LAYOUT = { root: ROOT, order: ['web', 'video'], base: '/diensten', flat: true }
+  const FILES = [{ fsPath: `${ROOT}/video.md`, title: 'Video' }, { fsPath: `${ROOT}/web.md`, title: 'Web' }]
+  const list = () => buildPageTree(FILES, [], LAYOUT)
+
+  test('routes under the base, no Home, in tree order', () => {
+    assert.deepEqual(list().map(n => n.route), ['/diensten/web', '/diensten/video'])
+  })
+
+  test('reorder only; nesting is refused', () => {
+    const moved = planMove(list(), '/diensten/video', { parentId: null, index: 0 }, [], LAYOUT)
+    assert.deepEqual([moved.renames, moved.order], [[], ['video', 'web']])
+    assert.match(canMove(list(), '/diensten/video', { parentId: '/diensten/web', index: 0 }, [], LAYOUT), /geen pagina's onder elkaar/)
+  })
+
+  test('rename and new entry stay under the base', () => {
+    const renamed = planRenameSlug(list(), '/diensten/web', 'websites', [], LAYOUT)
+    assert.deepEqual(renamed.renames, [{ fsPath: `${ROOT}/web.md`, newFsPath: `${ROOT}/websites.md` }])
+    assert.deepEqual(renamed.redirects, [{ from: '/diensten/web', to: '/diensten/websites' }])
+    assert.equal(newPage(list(), 'Drone', [], LAYOUT).route, '/diensten/drone')
   })
 })

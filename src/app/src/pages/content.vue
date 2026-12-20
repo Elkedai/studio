@@ -13,8 +13,16 @@ const { context, documentTree, host } = useStudio()
 const hasNav = (host.meta.elkedai?.nav?.length ?? 0) > 0
 // Elkedai shell: the main sidebar is the navigation, so the start screen only points there.
 const shell = useShell()
-// Elkedai fork: page tree (studio.elkedai.pageTree) instead of the file list in the pages folder.
-const showPageTree = computed(() => !!host.meta.elkedai?.pageTree && currentTreeItem.value.type === 'directory' && currentTreeItem.value.fsPath === 'pages')
+// Elkedai fork: page tree (studio.elkedai.pageTree) instead of the file list in the pages folder and in every
+// sortable collection (pageTree.collections). Holds the folder shown, or null.
+const treeRoots = computed(() => {
+  const options = host.meta.elkedai?.pageTree
+  return options ? [options.root ?? 'pages', ...(options.collections ?? []).map(c => c.root)] : []
+})
+const pageTreeRoot = computed(() => currentTreeItem.value.type === 'directory' && treeRoots.value.includes(currentTreeItem.value.fsPath)
+  ? currentTreeItem.value.fsPath
+  : null)
+const showPageTree = computed(() => pageTreeRoot.value !== null)
 
 const folderTree = computed(() => (documentTree.current.value || []).filter(f => f.type === 'directory'))
 const fileTree = computed(() => indexFirst((documentTree.current.value || []).filter(f => f.type === 'file')))
@@ -84,7 +92,7 @@ watch(() => shellRoot.value && !showFolderForm.value && !showFileForm.value, (at
             Kies links in het menu wat je wilt bewerken.
           </p>
           <ContentElkedaiNav v-else-if="hasNav && currentTreeItem.type === 'root' && !showFolderForm && !showFileForm" />
-          <ContentPageTree v-else-if="showPageTree" />
+          <ContentPageTree v-else-if="pageTreeRoot" :key="pageTreeRoot" :root="pageTreeRoot" />
           <template v-else>
             <div v-if="folderTree?.length > 0 || showFolderForm">
               <div class="flex items-center gap-1 mb-3">

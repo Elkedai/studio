@@ -3,6 +3,7 @@ import { DraftStatus } from '../types/draft'
 import type { useGitProvider } from './useGitProvider'
 import { createSharedComposable } from './createSharedComposable'
 import { useHooks } from './useHooks'
+import { useStudioState } from './useStudioState'
 import { joinURL } from 'ufo'
 import { documentStorage as storage } from '../utils/storage'
 import { getFileExtension } from '../utils/file'
@@ -27,9 +28,19 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
   } = useDraftBase<DatabaseItem>('document', host, gitProvider, storage)
 
   const hooks = useHooks()
+  const { devMode } = useStudioState()
   const ai = useAI(host)
   const hostDb = host.document.db
   const generateContentFromDocument = host.document.generate.contentFromDocument
+
+  // Elkedai fork: files this session has written through `update` in dev mode (see isUnchangedInDev).
+  const writtenInDev = new Set<string>()
+  async function isUnchangedInDev(fsPath: string, item: DraftItem<DatabaseItem>): Promise<boolean> {
+    if (!devMode.value || writtenInDev.has(fsPath) || !item.original || !item.modified) return false
+    if (item.original.id !== item.modified.id) return false // created or renamed: no original on disk to keep
+    const [original, modified] = await Promise.all([generateContentFromDocument(item.original), generateContentFromDocument(item.modified)])
+    return original === modified
+  }
 
   async function update(fsPath: string, document: DatabaseItem): Promise<DraftItem<DatabaseItem>> {
     const existingItem = list.value.find(item => item.fsPath === fsPath) as DraftItem<DatabaseItem>
@@ -45,8 +56,13 @@ export const useDraftDocuments = createSharedComposable((host: StudioHost, gitPr
 
     list.value = list.value.map(item => item.fsPath === fsPath ? existingItem : item)
 
-    // Upsert document in database
-    await hostDb.upsert(fsPath, existingItem.modified)
+    // Upsert document in database. Elkedai fork: in dev mode an upsert writes the file, and TipTap emits an update on
+    // mount, so merely opening a page rewrote it in comark's canonical form (keys reordered, nested blocks indented).
+    // Skip while nothing was written for this file yet and the document renders the same as the original.
+    if (!await isUnchangedInDev(fsPath, existingItem)) {
+      writtenInDev.add(fsPath)
+      await hostDb.upsert(fsPath, existingItem.modified)
+    }
 
     // Trigger hook to warn that draft list has changed
     if (existingItem.status !== oldStatus) {

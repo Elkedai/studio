@@ -698,6 +698,11 @@ describe('sanitizeDocumentTree', () => {
       expect(keptHiddenKeys({ pageIds: true })).toEqual(['pageId'])
     })
 
+    it('keeps the configured keepHiddenKeys too (e.g. importedFrom)', () => {
+      expect(keptHiddenKeys({ pageIds: true, keepHiddenKeys: ['importedFrom', 'pageId'] })).toEqual(['pageId', 'importedFrom'])
+      expect(keptHiddenKeys({ keepHiddenKeys: ['importedFrom'] })).toEqual(['importedFrom'])
+    })
+
     it('strips pageId like any hidden key when pageIds is off', () => {
       expect(keptHiddenKeys({})).toEqual([])
       expect(keptHiddenKeys(undefined)).toEqual([])
@@ -857,21 +862,32 @@ describe('elkedai pageIds: frontmatter key order Studio writes', () => {
 
   const common = { extension: 'md', meta: {}, navigation: true, body: { type: 'minimark', value: [['p', {}, 'Hi']] } }
 
-  it('pages: title, description, then the rest alphabetically (pageId before seo)', async () => {
+  it('pages: pageId first, then title, description and the rest alphabetically', async () => {
     const pages = collectionOf('pages', pageProps)
     const document = row(pages, {
       ...common, id: 'pages/index.md', stem: 'index', path: '/',
       title: 'Home', description: 'D', pageId: 'p_abcdefghij', seo: { noindex: true },
     })
-    expect(await roundTrip(pages, document)).toEqual(['title', 'description', 'pageId', 'seo'])
+    expect(await roundTrip(pages, document)).toEqual(['pageId', 'title', 'description', 'seo'])
   })
 
-  it('posts: title first, then alphabetically (pageId after imageFocus)', async () => {
+  it('posts: pageId first, then title and the rest alphabetically', async () => {
     const posts = collectionOf('posts', postProps)
     const document = row(posts, {
       ...common, id: 'posts/blog/x.md', stem: 'blog/x', path: '/blog/x',
       title: 'X', description: 'D', date: '2026-11-28', image: '/i.jpg', imageAlt: 'A', imageFocus: '50% 50%', pageId: 'p_abcdefghij',
     })
-    expect(await roundTrip(posts, document)).toEqual(['title', 'date', 'description', 'image', 'imageAlt', 'imageFocus', 'pageId'])
+    expect(await roundTrip(posts, document)).toEqual(['pageId', 'title', 'date', 'description', 'image', 'imageAlt', 'imageFocus'])
+  })
+})
+
+describe('pageIdFirst (Elkedai fork)', () => {
+  it('moves pageId to the first frontmatter key and keeps the rest in order', async () => {
+    const { pageIdFirst } = await import('../../src/runtime/utils/document/generate')
+    const tree = { frontmatter: { title: 'T', description: 'D', pageId: 'p_abcdefghij' } }
+    expect(Object.keys(pageIdFirst(tree).frontmatter)).toEqual(['pageId', 'title', 'description'])
+    expect(tree.frontmatter).toEqual({ title: 'T', description: 'D', pageId: 'p_abcdefghij' })
+    const none = { frontmatter: { title: 'T' } }
+    expect(pageIdFirst(none)).toBe(none)
   })
 })

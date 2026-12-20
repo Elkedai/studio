@@ -21,21 +21,9 @@ export function newPageId(): string {
 }
 
 const FRONTMATTER = /^---(\r?\n)(?:([\s\S]*?)\r?\n)?---(?=\r?\n|$)/
-const TOP_LEVEL_KEY = /^([a-z_][\w-]*)[ \t]*:/i
 
-/**
- * Index to insert `pageId` at, matching Studio's own output (title first, then the other keys sorted, like
- * @nuxt/content's table columns): before the first top-level key after `pageId`, else at the end.
- */
-export function pageIdInsertIndex(lines: string[]): number {
-  const at = lines.findIndex((line) => {
-    const key = line.match(TOP_LEVEL_KEY)?.[1]
-    return key !== undefined && key !== 'title' && key > 'pageId'
-  })
-  return at === -1 ? lines.length : at
-}
-
-/** Sets `pageId` where Studio writes it (replacing an existing one); creates frontmatter when missing. */
+/** Sets `pageId` as the first frontmatter key, where Studio writes it (generate.ts `pageIdFirst`), replacing an
+ *  existing one; creates frontmatter when missing. */
 export function withPageId(markdown: string, pageId: string = newPageId()): string {
   const fm = markdown.match(FRONTMATTER)
   if (!fm) {
@@ -44,7 +32,7 @@ export function withPageId(markdown: string, pageId: string = newPageId()): stri
   }
   const nl = fm[1]!
   const lines = fm[2] === undefined ? [] : fm[2].split(/\r?\n/).filter(line => !/^pageId[ \t]*:/.test(line))
-  lines.splice(pageIdInsertIndex(lines), 0, `pageId: ${pageId}`)
+  lines.unshift(`pageId: ${pageId}`)
   return `---${nl}${lines.join(nl)}${nl}---` + markdown.slice(fm[0].length)
 }
 
@@ -55,10 +43,11 @@ export function freshPageIdForDuplicate(content: string): string {
   return withPageId(content)
 }
 
-/** Only markdown in `pages/` and directly in `blog/` (paths relative to the content root) are pages with ids. */
+/** Markdown pages with ids (paths relative to the content root): in `pages/`, in a Statamic-style collection
+ *  (`collections/<collection>/<locale>/`), and directly in `blog/`. */
 export function wantsPageId(fsPath: string): boolean {
   const path = fsPath.replace(/^\/+/, '')
   if (!path.endsWith('.md')) return false
-  if (path.startsWith('pages/')) return true
+  if (path.startsWith('pages/') || /^collections\/[^/]+\/[^/]+\//.test(path)) return true
   return path.startsWith('blog/') && !path.slice('blog/'.length).includes('/')
 }

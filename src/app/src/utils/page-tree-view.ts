@@ -8,7 +8,7 @@
 import {
   buildPageTree, canMove, dropTarget, filterTree, findProblems, keyboardTarget, mergeRedirects, newPage, planDelete,
   planMove, planRenameSlug, slugify,
-  type MovePlan, type MoveTarget, type PageFile, type PageNode, type Redirect,
+  type MovePlan, type MoveTarget, type PageFile, type PageNode, type PageOrder, type Redirect, type TreeLayout,
 } from './page-tree'
 import type { TreeItem } from '../types'
 import { withPageId } from './page-id'
@@ -38,6 +38,15 @@ export interface PageTreeOptions {
   redirectsFile: string
   /** New pages carry a fresh frontmatter `pageId` (`elkedai.pageIds`). */
   pageIds?: boolean
+  /** Folder of the pages, relative to the content root (default `pages`; e.g. `collections/pages/nl`). */
+  root?: string
+  /** Data file (content/<file>) with the page order, `tree: [slug | { slug: [...] }]` (Statamic-style tree). Set:
+   *  file names carry no number and a move only rewrites this file. Unset: numeric prefixes in the file names. */
+  orderFile?: string
+  /** URL prefix of the entries (a collection such as `/diensten`); default '' (pages, with Home). */
+  base?: string
+  /** A flat list: pages cannot be nested (a collection). */
+  flat?: boolean
 }
 
 type DropPosition = 'before' | 'after' | 'inside'
@@ -110,8 +119,17 @@ export async function dropRedirectsTo(studio: Pick<PageTreeStudio, 'updateData'>
   }
 }
 
-export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile, pageIds = false }: PageTreeOptions): PageTreeView {
+/** Tree item at `fsPath` (folders are nested: `collections` → `collections/pages` → …). */
+function findItem(items: TreeItem[], fsPath: string): TreeItem | undefined {
+  for (const item of items) {
+    if (item.fsPath === fsPath) return item
+    if (item.type === 'directory' && fsPath.startsWith(`${item.fsPath}/`)) return findItem(item.children ?? [], fsPath)
+  }
+}
+
+export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSlugs = [], redirectsFile, pageIds = false, root = 'pages', orderFile, base = '', flat = false }: PageTreeOptions): PageTreeView {
   let tree: PageNode[] = []
+  let treeLayout: TreeLayout = { root, order: orderFile ? [] : null, base, flat }
   let problems: string[] = []
   let busy = false
   let suppressClick = false
@@ -203,14 +221,14 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
   })
   newInput.addEventListener('input', () => {
     setNewError('')
-    const planned = newInput.value.trim() ? newPage(tree, newInput.value, reservedSlugs) : null
+    const planned = newInput.value.trim() ? newPage(tree, newInput.value, reservedSlugs, treeLayout) : null
     newHint.textContent = planned && typeof planned !== 'string' ? `${defaultHint} Adres: ${planned.route}` : defaultHint
   })
   newForm.addEventListener('submit', async (event) => {
     event.preventDefault()
     if (busy) return
     const title = newInput.value.trim()
-    const planned = newPage(tree, title, reservedSlugs)
+    const planned = newPage(tree, title, reservedSlugs, treeLayout)
     if (typeof planned === 'string') {
       setNewError(planned)
       newInput.focus()
@@ -220,6 +238,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     element.setAttribute('aria-busy', 'true')
     try {
       await studio.createFile(planned.fsPath, pageTemplate(title, pageIds))
+      if (planned.order) await writeOrder(planned.order)
       const start = performance.now()
       while (!pageFiles(studio.root()).includes(planned.fsPath) && performance.now() - start < 3000) {
         await new Promise(resolve => setTimeout(resolve, 100))
@@ -247,15 +266,25 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
   }
   const showError = (message: string) => (error.textContent = message)
 
+  /** Writes the page order file (only with `orderFile`). */
+  async function writeOrder(order: PageOrder) {
+    if (!orderFile) return
+    await studio.updateData(orderFile, data => ({ ...data, tree: order }))
+  }
+
   async function load(): Promise<PageNode[]> {
-    const pagesDir = studio.root().find(item => item.fsPath === 'pages')
+    const pagesDir = findItem(studio.root(), root)
     const fsPaths = pageFiles(pagesDir?.children ?? [])
+    if (orderFile) {
+      const data = await studio.getData(orderFile)
+      treeLayout = { root, order: Array.isArray(data?.tree) ? data.tree as PageOrder : [], base, flat }
+    }
     const files: PageFile[] = await Promise.all(fsPaths.map(async (fsPath) => {
       const data = await studio.getData(fsPath)
       return { fsPath, title: typeof data?.title === 'string' ? data.title : undefined }
     }))
-    problems = findProblems(files)
-    return buildPageTree(files, lockedPages)
+    problems = findProblems(files, treeLayout)
+    return buildPageTree(files, lockedPages, treeLayout)
   }
 
   function renderNodes(nodes: PageNode[]): string {
@@ -354,7 +383,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     menuFor = id
     menuTrigger = trigger
     menu.setAttribute('aria-label', `Acties voor ${node.title}`)
-    const renameCheck = planRenameSlug(tree, id, `${node.slug}-x`, reservedSlugs)
+    const renameCheck = planRenameSlug(tree, id, `${node.slug}-x`, reservedSlugs, treeLayout)
     const deleteCheck = planDelete(tree, id)
     const separator = document.createElement('span')
     separator.className = 'elk-tree__menu-sep'
@@ -366,7 +395,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
       separator,
       ...MENU_ACTIONS.map(({ direction, label }) => {
         const target = keyboardTarget(tree, id, direction)
-        const reason = target ? canMove(tree, id, target, reservedSlugs) : 'Die kant kan deze pagina niet op.'
+        const reason = target ? canMove(tree, id, target, reservedSlugs, treeLayout) : 'Die kant kan deze pagina niet op.'
         return menuButton(label, reason, () => move(id, target!))
       }),
     )
@@ -433,7 +462,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
       event.preventDefault()
       if (busy) return
       if (problems.length) return setError('Wijzigen kan pas als de meldingen hierboven zijn opgelost.')
-      const plan = planRenameSlug(tree, id, input.value, reservedSlugs)
+      const plan = planRenameSlug(tree, id, input.value, reservedSlugs, treeLayout)
       if (!plan.ok) {
         setError(plan.reason)
         input.focus()
@@ -467,13 +496,13 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     box.querySelector('[data-cancel]')!.addEventListener('click', () => closePanel(true))
     box.querySelector('[data-confirm]')!.addEventListener('click', async () => {
       closePanel(false)
-      await deletePage(id, plan.fsPaths, plan.routes)
+      await deletePage(id, plan.fsPaths, plan.routes, plan.order)
     })
     showPanel(id, box)
     box.querySelector<HTMLElement>('[data-cancel]')!.focus()
   }
 
-  async function deletePage(id: string, fsPaths: string[], routes: string[]) {
+  async function deletePage(id: string, fsPaths: string[], routes: string[], order: PageOrder) {
     if (busy) return
     const node = findNode(tree, id)!
     busy = true
@@ -481,7 +510,8 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     showError('')
     try {
       await studio.remove(fsPaths)
-      const redirectError = await dropRedirectsTo(studio, redirectsFile, routes)
+      const orderError = await writeOrder(order).then(() => null, () => 'Pagina verwijderd, maar de paginavolgorde is niet bijgewerkt.')
+      const redirectError = await dropRedirectsTo(studio, redirectsFile, routes) ?? orderError
       const start = performance.now()
       while (pageFiles(studio.root()).some(f => fsPaths.includes(f)) && performance.now() - start < 3000) {
         await new Promise(resolve => setTimeout(resolve, 100))
@@ -542,11 +572,11 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
   async function move(id: string, target: MoveTarget) {
     if (busy) return
     if (problems.length) return showError('Verplaatsen kan pas als de meldingen hierboven zijn opgelost.')
-    const reason = canMove(tree, id, target, reservedSlugs)
+    const reason = canMove(tree, id, target, reservedSlugs, treeLayout)
     if (reason) return announce(reason)
-    const plan = planMove(tree, id, target, reservedSlugs)
+    const plan = planMove(tree, id, target, reservedSlugs, treeLayout)
     if (!plan.ok) return announce(plan.reason)
-    if (!plan.renames.length) return
+    if (!plan.renames.length && !plan.order) return
     await applyPlan(plan, id, 'Verplaatsen', newId => describePosition(tree, newId))
   }
 
@@ -577,6 +607,15 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
       element.removeAttribute('aria-busy')
       handleFor(id)?.focus()
       return
+    }
+
+    if (plan.order) {
+      try {
+        await writeOrder(plan.order)
+      }
+      catch (cause) {
+        showError(`${verb}: de paginavolgorde is niet opgeslagen: ${cause instanceof Error ? cause.message : String(cause)}.`)
+      }
     }
 
     if (plan.redirects.length) {
@@ -685,7 +724,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     const position: DropPosition = ratio < 0.3 ? 'before' : ratio > 0.7 ? 'after' : 'inside'
     const target = dropTarget(tree, drag.id, row.dataset.id!, position)
     drag.over = { id: row.dataset.id!, position }
-    drag.valid = !!target && canMove(tree, drag.id, target, reservedSlugs) === null
+    drag.valid = !!target && canMove(tree, drag.id, target, reservedSlugs, treeLayout) === null
     element.classList.toggle('elk-tree--nodrop', !drag.valid)
     if (position === 'inside') {
       row.classList.add(drag.valid ? 'elk-tree__row--target' : 'elk-tree__row--invalid')
@@ -711,7 +750,7 @@ export function createPageTree(studio: PageTreeStudio, { lockedPages, reservedSl
     const target = dropTarget(tree, id, over.id, over.position)
     if (!valid || !target) {
       // Say why instead of silently doing nothing (the red indicator alone is not enough).
-      showError(`Kan hier niet neerzetten: ${(target && canMove(tree, id, target, reservedSlugs)) || 'ongeldige plek.'}`)
+      showError(`Kan hier niet neerzetten: ${(target && canMove(tree, id, target, reservedSlugs, treeLayout)) || 'ongeldige plek.'}`)
       return
     }
     showError('')

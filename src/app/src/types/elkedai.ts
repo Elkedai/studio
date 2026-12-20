@@ -33,6 +33,8 @@ export interface ElkedaiOptions {
   serverGit?: boolean
   /** New and duplicated pages/posts get a fixed frontmatter `pageId` (for id-based internal links). See the module option. */
   pageIds?: boolean
+  /** Editor-hidden frontmatter keys kept on save (Studio drops hidden keys otherwise). See the module option. */
+  keepHiddenKeys?: string[]
   /** Display names for content folders in the breadcrumb, by exact path. */
   folderLabels?: Record<string, string>
   /** Show the Content/Media tabs (default true). */
@@ -65,4 +67,20 @@ export interface ElkedaiPageTreeOptions {
   redirectsFile?: string
   /** Top-level slugs the site uses itself (e.g. `['cms']` for the login): no page can be created, renamed or moved there. */
   reservedSlugs?: string[]
+  /** Folder of the pages, relative to the content root. Default `pages` (e.g. `collections/pages/nl`, Statamic-style). */
+  root?: string
+  /** Data file with the order as `tree: [slug | { slug: [...] }]` (e.g. `trees/collections/nl/pages.yaml`). Set: file
+   *  names carry no number and a move only rewrites this file. Unset: numeric prefixes in the file names. */
+  orderFile?: string
+  /** More sortable collections, each a flat list (no nesting) under its own URL, e.g. diensten at /diensten. */
+  collections?: ElkedaiTreeCollection[]
+}
+
+export interface ElkedaiTreeCollection {
+  /** Folder of the entries, relative to the content root, e.g. `collections/diensten/nl`. */
+  root: string
+  /** Data file with the order, `tree: [slug, ...]`, e.g. `trees/collections/nl/diensten.yaml`. */
+  orderFile: string
+  /** URL prefix of the entries, e.g. `/diensten` (entry video → /diensten/video). */
+  base: string
 }

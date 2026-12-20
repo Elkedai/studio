@@ -145,10 +145,18 @@ export async function contentFromJSONDocument(document: DatabaseItem): Promise<s
   return JSON.stringify(cleanDataKeys(document, { keepEmptyArrays: true }), null, 2)
 }
 
+/** Elkedai fork: a page's fixed `pageId` is the first frontmatter key (the other keys keep their order). */
+export function pageIdFirst<T extends { frontmatter?: Record<string, unknown> }>(tree: T): T {
+  const fm = tree.frontmatter
+  if (!fm || !('pageId' in fm) || Object.keys(fm)[0] === 'pageId') return tree
+  const { pageId, ...rest } = fm
+  return { ...tree, frontmatter: { pageId, ...rest } }
+}
+
 export async function contentFromMarkdownDocument(document: DatabaseItem): Promise<string | null> {
   const tree = comarkTreeFromLegacyDocument(document)
   if (!tree) return '\n'
-  const body = unbindComarkTree(tree)
+  const body = pageIdFirst(unbindComarkTree(tree))
   const markdown = await renderMarkdown(body, {
     blockAttributesStyle: 'frontmatter',
   })

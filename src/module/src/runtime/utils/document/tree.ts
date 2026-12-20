@@ -6,9 +6,10 @@ import { visit as minimarkVisit } from 'minimark'
 /**
  * Elkedai fork: editor-hidden keys the fork writes itself and that must survive Studio round-trips.
  * `pageId` (studio.elkedai.pageIds) is hidden in the form but is the page's fixed identity, not a generated field.
+ * `keepHiddenKeys` adds keys the site writes itself (e.g. `importedFrom` of an import).
  */
-export function keptHiddenKeys(elkedai?: { pageIds?: boolean }): string[] {
-  return elkedai?.pageIds ? ['pageId'] : []
+export function keptHiddenKeys(elkedai?: { pageIds?: boolean, keepHiddenKeys?: string[] }): string[] {
+  return [...new Set([...(elkedai?.pageIds ? ['pageId'] : []), ...(elkedai?.keepHiddenKeys ?? [])])]
 }
 
 /**
