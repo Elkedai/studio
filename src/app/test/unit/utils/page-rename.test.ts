@@ -65,7 +65,7 @@ describe('renamePageSlug', () => {
   it('renames the page, writes redirect, keeps order', async () => {
     const { studio, data } = fakeStudio(dienstenFiles())
     const result = await renamePageSlug(studio, DIENSTEN, `${ROOT}/video.md`, 'film')
-    expect(result).toEqual({ ok: true, newId: '/diensten/film', warnings: [] })
+    expect(result).toEqual({ ok: true, newId: '/diensten/film', newFsPath: `${ROOT}/film.md`, warnings: [] })
     expect(data.has(`${ROOT}/film.md`)).toBe(true)
     expect(data.has(`${ROOT}/video.md`)).toBe(false)
     expect(data.get('redirects.yml')!.redirects).toEqual([{ from: '/diensten/video', to: '/diensten/film' }])

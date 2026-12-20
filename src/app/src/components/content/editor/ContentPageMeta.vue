@@ -130,11 +130,17 @@ async function submit() {
     toast.add({ title: `Adres is nu ${result.newId}`, color: 'success' })
     for (const warning of result.warnings) toast.add({ title: warning, color: 'warning' })
     // Studio selected the parent folder (the old file is gone): reopen the page at its new file.
-    const loaded = await loadPageTree(studio, pageOptions)
-    const moved = findNode(loaded.tree, result.newId)
-    if (moved) {
-      focusAfterRename.fsPath = moved.fsPath
-      await studio.open(moved.fsPath)
+    // This component may already be unmounting, so failures from here on go to a toast, not to `error`.
+    try {
+      const loaded = await loadPageTree(studio, pageOptions)
+      const target = findNode(loaded.tree, result.newId)?.fsPath ?? result.newFsPath
+      if (target) {
+        focusAfterRename.fsPath = target
+        await studio.open(target)
+      }
+    }
+    catch (cause) {
+      toast.add({ title: `Adres gewijzigd, maar de pagina openen mislukte: ${cause instanceof Error ? cause.message : String(cause)}`, color: 'error' })
     }
   }
   catch (cause) {
@@ -181,6 +187,7 @@ async function submit() {
     </p>
     <p
       v-if="loadError"
+      role="status"
       class="text-[#b91c1c] dark:text-[#fca5a5]"
     >
       {{ loadError }}
@@ -223,6 +230,7 @@ async function submit() {
         </p>
         <p
           id="elk-page-slug-error"
+          role="alert"
           class="text-xs text-[#b91c1c] dark:text-[#fca5a5]"
         >
           {{ error }}

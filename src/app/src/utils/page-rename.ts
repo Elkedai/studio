@@ -12,7 +12,7 @@ import type { PageTreeOptions, PageTreeStudio } from './page-tree-view'
 
 export interface LoadedPageTree { tree: PageNode[], layout: TreeLayout, problems: string[] }
 
-export type ApplyResult = { ok: true, newId: string, warnings: string[] } | { ok: false, error: string }
+export type ApplyResult = { ok: true, newId: string, newFsPath?: string, warnings: string[] } | { ok: false, error: string }
 
 export function pageFiles(items: TreeItem[]): string[] {
   return items.flatMap(item => item.type === 'directory'
@@ -126,7 +126,8 @@ export async function applyMovePlan(studio: PageTreeStudio, { redirectsFile, ord
   while (!settled() && performance.now() - start < 3000) {
     await new Promise(resolve => setTimeout(resolve, 100))
   }
-  return { ok: true, newId, warnings }
+  const newFsPath = plan.renames.find(r => r.fsPath === node.fsPath)?.newFsPath
+  return { ok: true, newId, newFsPath, warnings }
 }
 
 /** For the editor tab: plan + apply a slug change of the page at fsPath. */

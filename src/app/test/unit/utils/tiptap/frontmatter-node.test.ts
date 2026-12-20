@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from '@tiptap/core'
 import { describe, test, expect, afterEach } from 'vitest'
-import { EditorState } from '@tiptap/pm/state'
+import { EditorState, type Transaction } from '@tiptap/pm/state'
 import { history, undo } from '@tiptap/pm/history'
 import { createEditor } from '../../../utils/editor'
 import { findFrontmatterNode, setFrontmatter } from '../../../../src/utils/tiptap/frontmatter-node'
@@ -47,7 +47,10 @@ describe('frontmatter-node', () => {
     expect(findFrontmatterNode(state.doc)?.node.attrs.frontmatter).toEqual({ title: 'Drone 2', seo: { title: 'S' } })
     expect(state.doc.lastChild?.textContent).toBe('Body')
 
-    expect(undo(state, (tr) => { state = state.apply(tr) })).toBe(true)
+    function dispatch(tr: Transaction) {
+      state = state.apply(tr)
+    }
+    expect(undo(state, dispatch)).toBe(true)
     expect(findFrontmatterNode(state.doc)?.node.attrs.frontmatter).toEqual({ title: 'Drone' })
   })
 })
