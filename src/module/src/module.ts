@@ -179,7 +179,8 @@ export interface ElkedaiOptions {
   /**
    * Grouped navigation on the Content start screen, instead of the folder/file lists.
    * Actions: `{ type: 'folder', name: 'blog' }`, `{ type: 'file', name: 'settings.yml' }`, `{ type: 'media' }`,
-   * `{ type: 'users' }` (see `users`). Icons are Iconify names (`i-lucide-file-text`). `roles`: only shown to
+   * `{ type: 'users' }` (see `users`), `{ type: 'account' }` (see `account`), `{ type: 'activity' }` (recent
+   * publications, needs `serverGit`). Icons are Iconify names (`i-lucide-file-text`). `roles`: only shown to
    * users whose session `role` is listed (set by the site's own login).
    */
   nav?: Array<{ label: string, items: ElkedaiNavItem[] }>
@@ -217,12 +218,19 @@ export interface ElkedaiOptions {
    * (invite), POST `<endpoint>/resend` `{ email }`, DELETE `{ email }`. Errors carry `data.message` for the user.
    */
   users?: { endpoint?: string }
+  /**
+   * Mijn account screen for nav action `{ type: 'account' }`: the logged-in user's own details. The site provides the
+   * API at `endpoint` (default `/api/studio/account`): GET and PATCH `{ name }` → `{ email, name, role }`,
+   * POST `<endpoint>/password` `{ current, password }` (422 with `data.field`), POST `<endpoint>/logout-others`.
+   */
+  account?: { endpoint?: string }
 }
 
 export interface ElkedaiNavItem {
   label: string
   icon?: string
   action?: { type: 'folder', name: string } | { type: 'file', name: string } | { type: 'media' } | { type: 'users' }
+    | { type: 'account' } | { type: 'activity' }
   children?: ElkedaiNavItem[]
   roles?: string[]
 }
@@ -845,6 +853,12 @@ export default defineNuxtModule<ModuleOptions>({
         method: 'get',
         route: '/__nuxt_studio/git/file',
         handler: runtime('./server/routes/git/file.get'),
+      })
+      // Studio → Activiteit (nav action `{ type: 'activity' }`).
+      addServerHandler({
+        method: 'get',
+        route: '/__nuxt_studio/git/commits',
+        handler: runtime('./server/routes/git/commits.get'),
       })
       addServerHandler({
         method: 'post',

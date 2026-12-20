@@ -18,8 +18,8 @@ export function useElkedaiNav() {
 
   async function open(action: ElkedaiNavAction) {
     const target = resolveNavTarget(action, documentTree.root.value)
-    if (target === 'users') {
-      await router.push({ name: 'users' })
+    if (target === 'users' || target === 'account' || target === 'activity') {
+      await router.push({ name: target })
       return
     }
     if (target === 'media') {

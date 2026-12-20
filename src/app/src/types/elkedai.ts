@@ -6,6 +6,10 @@ export type ElkedaiNavAction
     | { type: 'media' }
     /** The site's user management screen (pages/users.vue), backed by `users.endpoint`. */
     | { type: 'users' }
+    /** Mijn account (pages/account.vue): own name, password, other devices; backed by `account.endpoint`. */
+    | { type: 'account' }
+    /** Activiteit (pages/activity.vue): recent publications, from `/__nuxt_studio/git/commits` (needs `serverGit`). */
+    | { type: 'activity' }
 
 export interface ElkedaiNavItem {
   label: string
@@ -50,6 +54,8 @@ export interface ElkedaiOptions {
   shell?: boolean | { title?: string | { file: string, field: string } }
   /** User management (nav action `{ type: 'users' }`): the site's API, default `/api/studio/users`. */
   users?: { endpoint?: string }
+  /** Mijn account (nav action `{ type: 'account' }`): the site's API, default `/api/studio/account`. */
+  account?: { endpoint?: string }
 }
 
 export interface ElkedaiPageTreeOptions {

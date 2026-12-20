@@ -2,6 +2,8 @@ import { ofetch } from 'ofetch'
 import { GitRequestError, noreplyAuthor } from '../../utils/git-commit'
 import type { CommitFile } from '../../utils/git-commit'
 import { repoPath } from '../../utils/git-paths'
+import { toActivity } from '../../utils/git-activity'
+import type { ActivityItem, GitHubCommitDetail } from '../../utils/git-activity'
 
 /**
  * Elkedai fork: the GitHub side of server-side commits (`studio.elkedai.serverGit`). The repository token is used
@@ -37,6 +39,10 @@ function statusOf(error: unknown): number | undefined {
   const e = error as { status?: number, statusCode?: number, response?: { status?: number } }
   return e?.status ?? e?.statusCode ?? e?.response?.status
 }
+
+/** Commit details by repository and sha: a commit never changes, so each is fetched once per server process. */
+const commitDetails = new Map<string, GitHubCommitDetail>()
+const MAX_CACHED_COMMITS = 500
 
 export function createGitHubServerClient(options: GitHubServerOptions) {
   const { token, owner, repo, branch, rootDir } = options
@@ -118,5 +124,26 @@ export function createGitHubServerClient(options: GitHubServerOptions) {
     }
   }
 
-  return { fetchFile, commit }
+  /** The branch's latest commits, newest first (Studio → Activiteit). */
+  async function listCommits(limit: number): Promise<ActivityItem[]> {
+    try {
+      const list: { sha: string }[] = await fetch(`${repoApi}/commits?sha=${encodeURIComponent(branch)}&per_page=${limit}`)
+      const details = await Promise.all(list.map(async ({ sha }) => {
+        const key = `${instanceUrl}${repoApi}@${sha}`
+        let detail = commitDetails.get(key)
+        if (!detail) {
+          detail = await fetch(`${repoApi}/commits/${sha}`) as GitHubCommitDetail
+          if (commitDetails.size >= MAX_CACHED_COMMITS) commitDetails.delete(commitDetails.keys().next().value!)
+          commitDetails.set(key, detail)
+        }
+        return detail
+      }))
+      return details.map(detail => toActivity(detail, rootDir))
+    }
+    catch {
+      throw new GitRequestError(502, 'Ophalen van de activiteit bij GitHub is mislukt.')
+    }
+  }
+
+  return { fetchFile, commit, listCommits }
 }

@@ -1,9 +1,12 @@
 import type { ElkedaiNavAction, ElkedaiNavGroup, ElkedaiNavItem, TreeItem } from '../types'
 
-/** What a nav item opens: a root folder or data file of the content tree, the Media or Users screen, or nothing (not found). */
-export function resolveNavTarget(action: ElkedaiNavAction, rootItems: TreeItem[]): TreeItem | 'media' | 'users' | null {
-  if (action.type === 'media') return 'media'
-  if (action.type === 'users') return 'users'
+/** Nav actions that open a screen of their own; the Studio route has the same name. */
+export type NavScreen = 'media' | 'users' | 'account' | 'activity'
+
+/** What a nav item opens: a root folder or data file of the content tree, a screen of its own (Media, Gebruikers,
+ *  Mijn account, Activiteit), or nothing (not found). */
+export function resolveNavTarget(action: ElkedaiNavAction, rootItems: TreeItem[]): TreeItem | NavScreen | null {
+  if (action.type !== 'folder' && action.type !== 'file') return action.type
   const type = action.type === 'folder' ? 'directory' : 'file'
   return rootItems.find(item => item.type === type && item.fsPath === action.name) ?? null
 }

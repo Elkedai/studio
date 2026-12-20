@@ -15,6 +15,8 @@ import Success from './pages/success.vue'
 import Error from './pages/error.vue'
 import Users from './pages/users.vue'
 import Section from './pages/section.vue'
+import Account from './pages/account.vue'
+import Activity from './pages/activity.vue'
 import { i18nPluralizationRulesMap } from './localizationRules/index.ts'
 
 if (typeof window !== 'undefined' && 'customElements' in window) {
@@ -63,6 +65,17 @@ if (typeof window !== 'undefined' && 'customElements' in window) {
               component: Users,
             },
             // Elkedai fork: overview of a nav section (Statamic-style, e.g. Collecties → list of collections).
+            // Elkedai fork: Gebruikers → Mijn account and Activiteit.
+            {
+              name: 'account',
+              path: '/account',
+              component: Account,
+            },
+            {
+              name: 'activity',
+              path: '/activity',
+              component: Activity,
+            },
             {
               name: 'section',
               path: '/section/:label',

@@ -23,6 +23,8 @@ describe('resolveNavTarget', () => {
   it('returns "media" for the media action and null for unknown targets', () => {
     expect(resolveNavTarget({ type: 'media' }, root)).toBe('media')
     expect(resolveNavTarget({ type: 'users' }, root)).toBe('users')
+    expect(resolveNavTarget({ type: 'account' }, root)).toBe('account')
+    expect(resolveNavTarget({ type: 'activity' }, root)).toBe('activity')
     expect(resolveNavTarget({ type: 'folder', name: 'missing' }, root)).toBeNull()
   })
 })
