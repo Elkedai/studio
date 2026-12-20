@@ -1,4 +1,5 @@
 import type { Nuxt } from '@nuxt/schema'
+import { addServerHandler, addServerPlugin, addTemplate, hasNuxtModule } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions } from './module'
 import { authRouteRules, authRuntimeDefaults, type ResolvedAuthOptions } from './elkedai-auth-config'
@@ -7,7 +8,7 @@ import { authRouteRules, authRuntimeDefaults, type ResolvedAuthOptions } from '.
  * Elkedai fork: the built-in login (`studio.elkedai.auth`): e-mail + password, e-mail code, users, Mijn account.
  * Registered before Studio's own server middleware, so an invalid session is gone before any Studio route reads it.
  */
-export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptions, nuxt: Nuxt, _runtime: (...args: string[]) => string): void {
+export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptions, nuxt: Nuxt, runtime: (...args: string[]) => string): void {
   const route = options.route!
   const config = nuxt.options.runtimeConfig as Record<string, unknown> & { public: Record<string, unknown> }
   const defaults = authRuntimeDefaults(nuxt.options.dev)
@@ -22,4 +23,37 @@ export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptio
   elkedai.auth = auth
 
   nuxt.options.routeRules = defu(nuxt.options.routeRules, authRouteRules(route))
+
+  // Links in mails use nuxt-site-config's url when the site has it (comes with @nuxtjs/sitemap and robots).
+  addTemplate({
+    filename: 'studio-elkedai-site-config.mjs',
+    getContents: () => hasNuxtModule('nuxt-site-config', nuxt)
+      ? `export { getSiteConfig } from '#site-config/server/composables/getSiteConfig'`
+      : `export const getSiteConfig = () => ({})`,
+  })
+
+  const server = (path: string) => runtime(`./server/elkedai-auth/${path}`)
+  addServerPlugin(server('plugins/storage'))
+  addServerPlugin(server('plugins/guard'))
+  addServerPlugin(server('plugins/svg-sandbox'))
+  addServerHandler({ middleware: true, handler: server('middleware') })
+
+  const routes: Array<[method: 'get' | 'post' | 'patch' | 'delete', route: string, file: string]> = [
+    ['post', '/api/auth/login', 'login.post'],
+    ['post', '/api/auth/code', 'code.post'],
+    ['post', '/api/auth/forgot', 'forgot.post'],
+    ['post', '/api/auth/password', 'password.post'],
+    ['get', '/api/auth/site', 'site.get'],
+    ['get', '/api/studio/users', 'users.get'],
+    ['post', '/api/studio/users', 'users.post'],
+    ['delete', '/api/studio/users', 'users.delete'],
+    ['post', '/api/studio/users/resend', 'users-resend.post'],
+    ['get', '/api/studio/account', 'account.get'],
+    ['patch', '/api/studio/account', 'account.patch'],
+    ['post', '/api/studio/account/password', 'account-password.post'],
+    ['post', '/api/studio/account/logout-others', 'account-logout-others.post'],
+  ]
+  for (const [method, path, file] of routes) {
+    addServerHandler({ method, route: path, handler: server(`routes/${file}`) })
+  }
 }

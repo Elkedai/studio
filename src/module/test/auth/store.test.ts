@@ -5,11 +5,12 @@ import memoryDriver from 'unstorage/drivers/memory'
 import {
   consumeToken, createToken, deleteUser, getUser, listUsers, normalizeEmail, parseEmailList, roleOf, saveUser, userStatus,
 } from '../../src/runtime/auth/store'
+import type { AuthUser } from '../../src/runtime/auth/store'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
-function user(email, extra = {}) {
+function user(email: string, extra: Partial<AuthUser> = {}): AuthUser {
   return { email, name: 'Test', role: 'editor', sessionVersion: 0, createdAt: '2026-12-19T00:00:00.000Z', ...extra }
 }
 
@@ -88,6 +89,6 @@ test('listUsers returns only users, userStatus tells invited from active', async
   await createToken(storage, 'a@b.nl', 'invite', 0)
   const users = await listUsers(storage)
   assert.deepEqual(users.map(u => u.email).sort(), ['a@b.nl', 'c@d.nl'])
-  assert.equal(userStatus(users.find(u => u.email === 'a@b.nl')), 'invited')
-  assert.equal(userStatus(users.find(u => u.email === 'c@d.nl')), 'active')
+  assert.equal(userStatus(users.find(u => u.email === 'a@b.nl')!), 'invited')
+  assert.equal(userStatus(users.find(u => u.email === 'c@d.nl')!), 'active')
 })
