@@ -155,6 +155,10 @@ studio: {
 }
 ```
 
+Requirements: the project uses Nuxt pages (an `app/pages/` folder or `pages: true`, and `<NuxtPage />` in `app.vue`);
+without them the build stops with a clear error. The login pages use `elkedai.brandColor` for the button and links;
+a colour below 4.5:1 on white (WCAG AA) falls back to `#111827`.
+
 `auth` implies `customAuth`. Pages: `<route>/inloggen`, `<route>/wachtwoord-vergeten`, `<route>/wachtwoord-instellen`;
 `<route>` itself redirects to the login page or back to the site. API: `/api/auth/{login,code,forgot,password,site}`,
 `/api/studio/users*`, `/api/studio/account*` (no-store; login pages also `noindex` and `Referrer-Policy: no-referrer`).

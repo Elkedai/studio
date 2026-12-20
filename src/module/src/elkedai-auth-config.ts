@@ -46,3 +46,15 @@ export function authRuntimeDefaults(dev: boolean) {
     public: { turnstile: { siteKey: dev ? '1x00000000000000000000AA' : '' } },
   }
 }
+
+/**
+ * The login pages are Nuxt pages. Nuxt switches its pages system off (before modules run) when the project has
+ * no `app/pages/` folder, and the pages would then 404 behind the `/cms` redirect. Fail loudly instead.
+ */
+export function assertAuthPagesAvailable(pagesOption: unknown, authPages: boolean): void {
+  if (!authPages) return
+  const enabled = typeof pagesOption === 'boolean' ? pagesOption : (pagesOption as { enabled?: boolean } | undefined)?.enabled
+  if (enabled === false) {
+    throw new Error('[nuxt-studio] elkedai.auth needs Nuxt pages for its login pages: add an app/pages/ folder (or `pages: true` in nuxt.config) and render <NuxtPage /> in app.vue. Or set elkedai.auth.pages to false and bring your own login pages.')
+  }
+}

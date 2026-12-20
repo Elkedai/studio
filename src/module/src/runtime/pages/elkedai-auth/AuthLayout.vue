@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, useFetch, useHead, useRuntimeConfig } from '#imports'
+import { readablePrimary } from '../../auth/contrast'
 
 /**
  * Elkedai fork (`elkedai.auth`): frame of the login pages. Own styles (classes `sa-*`), so the pages look the same
- * whatever CSS the site has. Colours meet WCAG AA on white; the brand colour is `elkedai.brandColor` (default #111827).
+ * whatever CSS the site has. Colours meet WCAG AA on white; the brand colour is `elkedai.brandColor` (default #111827; one below 4.5:1 on white falls back to it).
  */
 const config = useRuntimeConfig()
-const brandColor = computed(() => (config.public.studio as { elkedai?: { brandColor?: string } }).elkedai?.brandColor || '#111827')
+const brandColor = computed(() => readablePrimary((config.public.studio as { elkedai?: { brandColor?: string } }).elkedai?.brandColor))
 const { data: site } = await useFetch<{ name: string }>('/api/auth/site', { key: 'studio-auth-site' })
 
 // Account pages are not for search engines (the server also sends X-Robots-Tag).

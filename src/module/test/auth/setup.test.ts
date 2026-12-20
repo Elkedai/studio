@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { authRouteRules, authRuntimeDefaults, resolveAuthOptions } from '../../src/elkedai-auth-config'
+import { assertAuthPagesAvailable, authRouteRules, authRuntimeDefaults, resolveAuthOptions } from '../../src/elkedai-auth-config'
 
 test('resolveAuthOptions: on with true or an object, defaults pages and turnstile on', () => {
   assert.deepEqual(resolveAuthOptions(true), { pages: true, turnstile: true, siteName: '' })
@@ -33,4 +33,13 @@ test('authRuntimeDefaults: Mailpit and Turnstile test keys in dev only', () => {
   assert.deepEqual(prod.smtp, { host: '', port: 587, secure: false, user: '', pass: '', from: '' })
   assert.equal(prod.turnstile.secretKey, '')
   assert.equal(prod.public.turnstile.siteKey, '')
+})
+
+test('assertAuthPagesAvailable: login pages need Nuxt pages, fails loudly when they are off', () => {
+  assert.throws(() => assertAuthPagesAvailable({ enabled: false }, true), /pages/)
+  assert.throws(() => assertAuthPagesAvailable(false, true), /pages/)
+  assert.doesNotThrow(() => assertAuthPagesAvailable({ enabled: true }, true))
+  assert.doesNotThrow(() => assertAuthPagesAvailable(true, true))
+  // auth.pages: false: the site brings its own pages, nothing to check.
+  assert.doesNotThrow(() => assertAuthPagesAvailable({ enabled: false }, false))
 })

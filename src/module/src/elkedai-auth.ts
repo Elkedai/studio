@@ -3,13 +3,14 @@ import { addServerHandler, addServerPlugin, extendPages, hasNuxtModule } from '@
 import { defu } from 'defu'
 import type { ModuleOptions } from './module'
 import { authPaths } from './runtime/auth/paths'
-import { authRouteRules, authRuntimeDefaults, type ResolvedAuthOptions } from './elkedai-auth-config'
+import { assertAuthPagesAvailable, authRouteRules, authRuntimeDefaults, type ResolvedAuthOptions } from './elkedai-auth-config'
 
 /**
  * Elkedai fork: the built-in login (`studio.elkedai.auth`): e-mail + password, e-mail code, users, Mijn account.
  * Registered before Studio's own server middleware, so an invalid session is gone before any Studio route reads it.
  */
 export function setupElkedaiAuth(options: ModuleOptions, auth: ResolvedAuthOptions, nuxt: Nuxt, runtime: (...args: string[]) => string): void {
+  assertAuthPagesAvailable(nuxt.options.pages, auth.pages)
   const route = options.route!
   const config = nuxt.options.runtimeConfig as Record<string, unknown> & { public: Record<string, unknown> }
   const defaults = authRuntimeDefaults(nuxt.options.dev)
