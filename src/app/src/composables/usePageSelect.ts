@@ -6,6 +6,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { MarkdownDocument } from 'comark'
 import { tiptapPosForPath } from '../utils/page-focus'
 import { findItemFromFsPath } from '../utils/tree'
+import { useEditorTabs } from './useEditorTabs'
 import { StudioFeature } from '../types'
 import type { PageSelectPayload, TreeItem } from '../types'
 
@@ -274,6 +275,8 @@ export async function editPageTarget(payload: PageSelectPayload, { context, docu
     console.warn('[nuxt-studio] click-to-edit: no editor for', payload.fsPath)
     return
   }
+  // The editor is hidden (v-show) while another tab is active: show the text tab first. No-op without tabs.
+  useEditorTabs().activateBody()
   // Let the editor view render (it may have just mounted) before scrolling to the spot.
   await nextTick()
   await nextFrame()

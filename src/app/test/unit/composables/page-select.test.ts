@@ -13,6 +13,15 @@ import { StudioFeature } from '../../../src/types'
 import type { PageSelectPayload, TreeItem } from '../../../src/types'
 import { createEditor } from '../../utils/editor'
 
+const tabCalls: string[] = []
+let tabHook = () => {}
+vi.mock('../../../src/composables/useEditorTabs', () => ({
+  useEditorTabs: () => ({ activateBody: () => {
+      tabCalls.push('activateBody')
+      tabHook()
+    } }),
+}))
+
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/click-to-edit/${name}.md`, import.meta.url), 'utf8')
 
 const editors: Editor[] = []
@@ -240,6 +249,22 @@ describe('editPageTarget', () => {
     expect(selectItemByFsPath).toHaveBeenCalledWith(FILE, { navigate: false })
     expect(deps.ui.open).toHaveBeenCalled()
     expect(selectedText(editor)).toBe('is ')
+  })
+
+  it('activates the body tab before the selection moves', async () => {
+    const { editor } = await bindEditor()
+    tabCalls.length = 0
+    const before = editor.state.selection.from
+    let selectionAtActivation = -1
+    tabHook = () => {
+      selectionAtActivation = editor.state.selection.from
+    }
+    const { deps } = fakeDeps()
+    await editPageTarget(payload({ path: [1], offset: 4 }), deps)
+    expect(tabCalls).toEqual(['activateBody'])
+    expect(selectionAtActivation).toBe(before)
+    expect(editor.state.selection.from).not.toBe(before)
+    tabHook = () => {}
   })
 
   it('selects the whole block while the editor is converting', async () => {
