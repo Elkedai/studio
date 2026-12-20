@@ -1,8 +1,10 @@
 /**
  * Elkedai fork (`studio.elkedai.pageIds`): internal links are stored as `/_p/<pageId>[#…|?…]`.
- * Same ref contract as the site's shared/content/page-links.ts. Editors never see the raw ref.
+ * Ref parsing comes from the content kern. Editors never see the raw ref.
  */
-import { PAGE_ID_PATTERN } from './page-id'
+import { PAGE_ID_PATTERN, parsePageRef } from '../../../module/src/runtime/content/shared/page-id'
+
+export { parsePageRef, toPageRef } from '../../../module/src/runtime/content/shared/page-id'
 
 export type PageOption = { pageId: string, title: string, path: string }
 
@@ -11,21 +13,6 @@ export type LinkDescription
     | { kind: 'missing', pageId: string }
     | { kind: 'url', url: string }
     | { kind: 'empty' }
-
-const REF_PREFIX = '/_p/'
-
-export function toPageRef(pageId: string, suffix = ''): string {
-  return `${REF_PREFIX}${pageId}${suffix}`
-}
-
-export function parsePageRef(to: string): { pageId: string, suffix: string } | null {
-  if (!to.startsWith(REF_PREFIX)) return null
-  const rest = to.slice(REF_PREFIX.length)
-  const cut = rest.search(/[#?]/)
-  const pageId = cut === -1 ? rest : rest.slice(0, cut)
-  const suffix = cut === -1 ? '' : rest.slice(cut)
-  return PAGE_ID_PATTERN.test(pageId) ? { pageId, suffix } : null
-}
 
 export function describeLink(value: string, pages: PageOption[]): LinkDescription {
   if (typeof value !== 'string' || value.trim() === '') return { kind: 'empty' }
