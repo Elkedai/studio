@@ -18,13 +18,12 @@ export async function useContentPage<T = Record<string, any>>(): Promise<{ page:
     queryCollection(collectionForPath(layout, route.path) as keyof Collections).path(route.path).first() as Promise<Record<string, any> | null>) // eslint-disable-line @typescript-eslint/no-explicit-any
 
   if (!page.value) {
-    const { data: redirect } = await nuxtApp.runWithContext(() => useAsyncData(`redirect-${route.path}`, async () => {
-      const file = await queryCollection('redirects' as keyof Collections).first() as { redirects?: Array<{ from: string, to: string }> } | null
-      return file?.redirects?.find(r => r.from === route.path) ?? null
-    }))
-    if (redirect.value) {
-      const to = redirect.value.to
-      await nuxtApp.runWithContext(() => navigateTo(to, { redirectCode: 301 }))
+    // No useAsyncData here: this branch redirects or throws, so nothing hydrates (and after the await above there is
+    // no component instance for useAsyncData to scope its entry to).
+    const file = await nuxtApp.runWithContext(() => queryCollection('redirects' as keyof Collections).first()) as { redirects?: Array<{ from: string, to: string }> } | null
+    const redirect = file?.redirects?.find(r => r.from === route.path)
+    if (redirect) {
+      await nuxtApp.runWithContext(() => navigateTo(redirect.to, { redirectCode: 301 }))
     }
     else {
       throw createError({ statusCode: 404, statusMessage: 'Pagina niet gevonden', fatal: true })
