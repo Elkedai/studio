@@ -657,6 +657,13 @@ export default defineNuxtModule<ModuleOptions>({
     if (options.elkedai?.content) {
       assertContentModule(hasNuxtModule('@nuxt/content', nuxt))
       options.elkedai = deriveContentOptions(options.elkedai, options.route!)
+      addImports([
+        { name: 'useInternalLinks', from: runtime('./content/composables/useInternalLinks') },
+        { name: 'useSiteMenu', from: runtime('./content/composables/useSiteMenu') },
+        { name: 'useContentPage', from: runtime('./content/composables/useContentPage') },
+      ])
+      addServerImports([{ name: 'studioQueryContentPages', from: runtime('./content/server/utils') }])
+      addServerHandler({ route: '/_p/:id', method: 'get', handler: runtime('./content/server/page-ref.get') })
     }
 
     // Elkedai fork: with `elkedai.customAuth` the AI routes only exist when an AI key is configured at build time.
