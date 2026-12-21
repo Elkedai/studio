@@ -4,6 +4,9 @@
  * Built on UFormField so the label `for`, the input id and aria-describedby keep working. The hint is
  * UFormField's `help` (below the control, `<id>-help`); UFormField's own `hint` slot stays unused, because
  * InputLink announces its page summary through the free `<id>-hint` id (useLinkFormField).
+ * The `<label>` holds only the label text (its accessible name = the label); "optional", the tooltip button
+ * and the count sit next to it in UFormField's description slot (not referenced by aria-describedby: the
+ * `description` prop stays unset).
  */
 defineProps<{
   label: string
@@ -19,13 +22,16 @@ defineProps<{
 <template>
   <UFormField
     :name="name"
+    :label="label"
     :help="error ? undefined : hint"
     :error="error || false"
     class="st-field"
-    :ui="{ label: 'st-label', help: 'st-hint', error: 'st-error' }"
+    :ui="{ wrapper: 'st-label-row', label: 'st-label', description: 'st-label-extra', help: 'st-hint', error: 'st-error' }"
   >
-    <template #label>
-      <span class="st-label-text">{{ label }}</span>
+    <template
+      v-if="optional || tooltip || count"
+      #description
+    >
       <span
         v-if="optional"
         class="st-label-opt"
@@ -34,10 +40,13 @@ defineProps<{
         v-if="tooltip"
         :text="tooltip"
       >
-        <UIcon
-          name="i-lucide-circle-help"
+        <button
+          type="button"
           class="st-label-tip"
-        />
+          :aria-label="$t('studio.form.tooltip', { label })"
+        >
+          <UIcon name="i-lucide-circle-help" />
+        </button>
       </UTooltip>
       <span
         v-if="count"

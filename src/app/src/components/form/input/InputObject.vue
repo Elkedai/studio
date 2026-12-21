@@ -74,6 +74,7 @@ function getDefault(type: string) {
         :label="entry.label"
         :hint="entry.formItem.description"
         :tooltip="entry.formItem.tooltip"
+        :class="{ 'st-field--switch': entry.formItem.type === 'boolean' }"
       >
         <InputWrapper
           :model-value="entry.value"

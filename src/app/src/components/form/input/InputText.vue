@@ -116,7 +116,8 @@ function handleMediaCancel() {
             color="neutral"
             variant="none"
             :icon="mediaType === 'video' ? 'i-lucide-video' : 'i-lucide-image'"
-            class="cursor-pointer opacity-50 hover:opacity-100"
+            class="cursor-pointer"
+            :aria-label="$t(`studio.mediaPicker.${mediaType}.title`)"
             @click="isMediaPickerOpen = true"
           />
         </UTooltip>

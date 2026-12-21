@@ -374,6 +374,7 @@
     },
     "form": {
       "optional": "optional",
+      "tooltip": "About {label}",
       "array": {
         "addItem": "Add {label}",
         "deleteItem": "Delete item",

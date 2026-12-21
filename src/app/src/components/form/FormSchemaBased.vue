@@ -61,12 +61,16 @@ const visibleItems = computed(() => withFallbackPlaceholders(
 </script>
 
 <template>
-  <template v-if="formTreeWithValues">
+  <!-- Elkedai: one stack, fields and groups 16px apart (st.css). -->
+  <div
+    v-if="formTreeWithValues"
+    class="st-fields"
+  >
     <FormSection
       v-for="formItem in visibleItems"
       :key="formItem.id"
       v-model="formTreeWithValues"
       :form-item="formItem"
     />
-  </template>
+  </div>
 </template>

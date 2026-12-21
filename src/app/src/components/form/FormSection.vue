@@ -32,7 +32,7 @@ const sectionLabel = computed(() => {
     v-if="formItem.children"
     :label="sectionLabel"
     :default-open="true"
-    class="w-full mt-3"
+    class="w-full"
   >
     <template #badge>
       <UBadge
@@ -44,12 +44,14 @@ const sectionLabel = computed(() => {
       </UBadge>
     </template>
 
-    <FormSection
-      v-for="childKey in visibleChildren"
-      :key="formItem.children[childKey].id"
-      v-model="form"
-      :form-item="formItem.children[childKey]"
-    />
+    <div class="st-fields">
+      <FormSection
+        v-for="childKey in visibleChildren"
+        :key="formItem.children[childKey].id"
+        v-model="form"
+        :form-item="formItem.children[childKey]"
+      />
+    </div>
   </Collapsible>
 
   <FormInput

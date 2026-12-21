@@ -7,36 +7,41 @@
  */
 
 /* ---------- Field (.f): label, control, hint or error, 6px apart ----------
- * StField renders UFormField: root > [data-slot=wrapper] (label) + container div (control, help/error).
- * Both wrappers are flattened so label, control, focus-point button and hint share one grid. */
+ * StField renders UFormField: root > [data-slot=wrapper] (label row) + container div (control, help/error).
+ * The container is flattened so label row, control, focus-point button and hint share one grid. */
 .st-field {
   display: grid;
   gap: 6px;
   min-width: 0;
   margin: 0;
 }
-.st-field > [data-slot="wrapper"],
 .st-field > [data-slot="wrapper"] ~ div {
   display: contents;
 }
 .st-field + .st-field {
   margin-top: 16px;
 }
-/* Several fields in one container (InputObject): 16px apart. */
+/* A stack of fields and groups (FormSchemaBased, a group's body, InputObject): every sibling 16px apart. */
 .st-fields {
   display: grid;
   gap: 16px;
+  min-width: 0;
+}
+.st-fields > * {
   min-width: 0;
 }
 .st-fields > .st-field + .st-field {
   margin-top: 0;
 }
 
-.st-label {
+/* Label row: <label> (text only, so its accessible name is the label) + optional/tooltip/count. */
+.st-label-row {
   display: flex;
-  flex: 1;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+.st-label {
   min-width: 0;
   font-size: 14px;
   font-weight: 600;
@@ -44,18 +49,44 @@
   letter-spacing: 0;
   color: var(--st-ink);
 }
+.st-label-extra {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
 .st-label-opt {
   font-size: 13px;
   font-weight: 400;
   color: var(--st-dim);
 }
+/* Tooltip trigger: 24x24 target (WCAG 2.5.8), 16px icon; focus ring from elkedai-theme.css. */
 .st-label-tip {
-  align-self: center;
-  width: 16px;
-  height: 16px;
+  display: grid;
+  place-items: center;
   flex: none;
+  width: 24px;
+  height: 24px;
+  margin-block: -2px;
+  margin-inline-start: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--st-r-sm);
+  background: none;
   color: var(--st-muted);
   cursor: help;
+}
+.st-label-tip:hover {
+  background: var(--st-hover);
+  color: var(--st-ink);
+}
+.st-label-tip > * {
+  width: 16px;
+  height: 16px;
 }
 .st-label-count {
   margin-left: auto;
@@ -152,6 +183,17 @@
   min-height: 84px;
   resize: vertical;
 }
+/* Icons and icon buttons at the end of a control (chevron, search, calendar, media picker): muted, which is
+ * >= 3:1 on the surface in light and dark (WCAG 1.4.11). Nuxt UI puts its own colour classes on the icon. */
+:is(.st-control, .st-media-input) [data-slot="trailing"],
+:is(.st-control, .st-media-input) [data-slot="trailing"] :is(button, [data-slot="trailingIcon"], [data-slot="leadingIcon"]) {
+  color: var(--st-muted);
+  opacity: 1;
+}
+:is(.st-control, .st-media-input) [data-slot="trailing"] button:hover,
+:is(.st-control, .st-media-input) button[data-slot="trailing"]:hover {
+  color: var(--st-ink);
+}
 /* Date segments: same text size as the other controls. */
 .st-control [data-slot="segment"] {
   font-size: 14px;
@@ -177,20 +219,20 @@
 .dark .st-switch [data-slot="thumb"][data-state="unchecked"] {
   background: var(--st-ink);
 }
-/* A field holding a switch: switch left, label and hint right of it. */
-.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) {
+/* A field holding a switch (StField class st-field--switch): switch left, label row and hint right of it. */
+.st-field--switch {
   grid-template-columns: 36px minmax(0, 1fr);
   column-gap: 12px;
   row-gap: 2px;
 }
-.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) [data-slot="labelWrapper"],
-.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) :is(.st-hint, .st-error) {
+.st-field--switch > [data-slot="wrapper"],
+.st-field--switch :is(.st-hint, .st-error) {
   grid-column: 2;
 }
-.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) [data-slot="labelWrapper"] {
+.st-field--switch > [data-slot="wrapper"] {
   grid-row: 1;
 }
-.st-field > [data-slot="wrapper"] ~ div > .st-switch {
+.st-field--switch .st-switch {
   grid-column: 1;
   grid-row: 1 / span 2;
   align-self: start;
@@ -239,12 +281,7 @@
   flex: 1;
   min-width: 0;
 }
-.st-media-input [data-slot="trailing"] [data-slot="base"] {
-  color: var(--st-muted);
-}
-.st-media-input [data-slot="trailing"] [data-slot="base"]:hover {
-  color: var(--st-ink);
-}
+
 .st-media-input > [data-slot="base"] {
   min-height: 24px;
   padding: 0 32px 0 0;

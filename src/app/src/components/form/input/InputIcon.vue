@@ -150,6 +150,7 @@ function selectIcon(icon: string) {
             variant="none"
             icon="i-lucide-search"
             class="cursor-pointer"
+            :aria-label="$t('studio.form.icon.searchPlaceholder')"
           />
 
           <template #content>

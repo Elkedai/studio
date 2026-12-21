@@ -373,6 +373,7 @@
     },
     "form": {
       "optional": "optioneel",
+      "tooltip": "Uitleg bij {label}",
       "array": {
         "addItem": "{label} toevoegen",
         "deleteItem": "Item verwijderen",

@@ -96,6 +96,7 @@ function computeValue(formItem: FormItem): unknown {
     :label="displayLabel"
     :hint="formItem.description"
     :tooltip="formItem.tooltip"
+    :class="{ 'st-field--switch': formItem.type === 'boolean' }"
   >
     <InputWrapper
       v-model="model"

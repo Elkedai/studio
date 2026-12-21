@@ -197,7 +197,7 @@ input[name$="Focus"] {
 
 /* ---------- Data file editor (settings.yml, forms/*.yml) ----------
  * Field anatomy: st.css. Editor container that holds top-level form fields: panel padding. */
-.pt-2.pb-4.px-4.flex-1:has(> .st-field) {
+.pt-2.pb-4.px-4.flex-1:has(> .st-fields) {
   padding: 1.25rem 1.25rem 1.5rem;
 }
 
@@ -261,7 +261,6 @@ input[name$="Focus"] {
 }
 /* Groups (SEO): a card with the fields inside, like list items in the data file editor. */
 .ProseMirror .px-4.pt-2.pb-4.overflow-y-auto .group\/collapsible {
-  margin-top: 1rem;
   border: 1px solid var(--ui-border);
   border-radius: 0.625rem;
 }
