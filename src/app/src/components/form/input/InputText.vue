@@ -41,9 +41,14 @@ const isVideoProp = computed(() => {
   return (key === 'src' && id.includes('video'))
 })
 
+// Elkedai: alt text and focus point fields carry an image keyword in their name (imageAlt, srcFocus) but hold text
+// or coordinates, not a path: no media picker there (was a CSS rule hiding the button in elkedai-theme.css).
+const isMediaCompanion = computed(() => /(?:alt|focus)$/i.test(props.formItem?.key || props.formItem?.id?.split('/').pop() || ''))
+
 const isImageProp = computed(() => {
   // If it's a video prop, don't treat it as image
   if (isVideoProp.value) return false
+  if (isMediaCompanion.value) return false
 
   const id = props.formItem?.id?.split('/').pop()?.toLowerCase() || ''
   const key = props.formItem?.key?.toLowerCase() || ''

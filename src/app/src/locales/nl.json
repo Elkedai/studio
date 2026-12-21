@@ -247,6 +247,7 @@
         "deleteTable": "Tabel verwijderen"
       },
       "drag": {
+        "handle": "Verslepen of blokmenu",
         "turnInto": "Omzetten naar",
         "resetFormatting": "Opmaak resetten",
         "duplicate": "Dupliceren",

@@ -502,6 +502,12 @@
   display: grid;
   align-content: start;
   gap: 16px;
+  /* Wider and taller than Studio's 400x400 (Tailwind min-w/max-w/max-h on the element; unlayered rules win). */
+  width: 460px;
+  min-width: 0;
+  max-width: calc(100vw - 2rem);
+  /* Reka (popover lib) exposes the space left below/above the trigger. */
+  max-height: min(calc(var(--reka-popover-content-available-height, 75vh) - 1rem), 680px);
   padding: 0 0 20px;
 }
 .st-props > :not(.st-props-title) {

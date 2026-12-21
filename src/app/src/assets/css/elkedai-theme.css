@@ -3,6 +3,11 @@
  * `studio.elkedai` is configured (plain Studio otherwise), after the generated token block
  * (themeCss: --st-* tokens and the --ui-* mapping). Studio is built on Nuxt UI: overrides a few
  * Studio views. Colours: `studio.elkedai.brandColor` / `accentColor` (keep AA contrast).
+ *
+ * Fields, cards, lists, the props popover, the editor panel, tabs, top bar and block cards are design system
+ * components with their own classes in st.css (StField, StCard, .st-*). What is left here are Studio views that
+ * have no st-* markup: flat-look basics, editor typography, the cards of image/video/callout node views, the
+ * Page Settings node view (collections without editor tabs), file lists, media detail, focus and z-index.
  */
 /* Flat look: no drop shadows. Only --tw-shadow is reset, so focus rings (also box-shadow) keep working. */
 .shadow-xs,
@@ -20,7 +25,7 @@
   letter-spacing: 0;
 }
 
-/* Field descriptions: Studio uses 10px, too small to read comfortably. */
+/* Studio's 10px captions (media picker video names): too small to read comfortably. */
 .text-\[10px\] {
   font-size: 12px;
   line-height: 1.45;
@@ -113,27 +118,9 @@
   opacity: 1;
 }
 
-/* ---------- Block properties panel ("Hero properties") ---------- */
-[data-slot="content"][role="dialog"] > .not-prose {
-  width: 460px;
-  max-width: calc(100vw - 2rem);
-  /* Reka (popover lib) exposes the space left below/above the trigger. */
-  max-height: min(calc(var(--reka-popover-content-available-height, 75vh) - 1rem), 680px);
-}
-
-/* Studio treats every prop with "image" in its name as a media field. For the alt text and
- * focus point that media button is wrong (it would put an image path in the field): hide it. */
-input[name$="imageAlt"] ~ [data-slot="trailing"],
-input[name$="Focus"] ~ [data-slot="trailing"] {
-  display: none;
-}
-input[name$="imageAlt"],
-input[name$="Focus"] {
-  padding-inline-end: 0.75rem;
-}
-
 /* ---------- Page Settings (frontmatter panel at the top of the page editor) ----------
- * Same look as the data file editor: fields directly in the block card, readable labels and inputs, groups (SEO) as cards. */
+ * Only in collections without editor tabs (with tabs the fields are in the tab panel, st.css .st-panel-body).
+ * The fields themselves are StField/StCard; this only removes Studio's dashed, tinted box around them. */
 .ProseMirror .relative.mt-1.border-l-2:has(> .px-4.pt-2.pb-4.overflow-y-auto) {
   margin-top: 0.25rem;
   /* Reach the card's right border (12px past the block, minus its 1px line) so the scrollbar sits against it. */

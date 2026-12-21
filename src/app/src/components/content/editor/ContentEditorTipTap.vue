@@ -104,7 +104,11 @@ const {
   setSelectedNode,
 } = useTiptapEditor()
 
-// Elkedai: the node the drag handle is on (set before TipTap positions the handle), see nodeReference.
+// Elkedai: the node the drag handle is on (set before TipTap positions the handle). `pos` feeds nodeReference via
+// `:get-referenced-virtual-element`; `onBlock` feeds dragHandleOffset. Note: @tiptap/extension-drag-handle-vue-3
+// (3.33) does not pass `getReferencedVirtualElement` on to the plugin, so today the handle is measured against the
+// hovered DOM and dragHandleOffset's grip insets are relative to that. Keep both: for a block card nodeDOM(pos) is
+// the same card, so the insets stay right if a later version forwards the prop.
 const dragHandle: { pos: number | null, onBlock: boolean } = { pos: null, onBlock: false }
 // Elkedai: on a component block the handle covers the card's grip column (see dragHandleOffset). The hover event
 // comes before TipTap positions the handle, so `onBlock` is current when the offset is computed.
@@ -250,11 +254,15 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
       v-if="tabsLayout"
       class="st-panel-head"
     >
-      <h2 class="st-panel-title">
-        {{ panelTitle }}<span
-          v-if="panelPath"
-          class="st-panel-path"
-        >{{ panelPath }}</span>
+      <!-- The title truncates: the full text is in `title`. A visually hidden comma keeps title and path apart for
+           screen readers (they would otherwise read "Video/diensten/video" as one word). -->
+      <h2
+        class="st-panel-title"
+        :title="panelPath ? `${panelTitle} ${panelPath}` : panelTitle"
+      >
+        {{ panelTitle }}<template v-if="panelPath">
+          <span class="sr-only">, </span><span class="st-panel-path">{{ panelPath }}</span>
+        </template>
       </h2>
     </div>
 
@@ -391,7 +399,7 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
               active-variant="soft"
               size="sm"
               icon="i-lucide-grip-vertical"
-              aria-label="Verslepen of blokmenu"
+              :aria-label="$t('studio.tiptap.drag.handle')"
               :active="open"
               :class="[ui.handle(), 'st-grip']"
             />

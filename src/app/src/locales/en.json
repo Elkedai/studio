@@ -248,6 +248,7 @@
         "deleteTable": "Delete table"
       },
       "drag": {
+        "handle": "Drag or open block menu",
         "turnInto": "Turn into",
         "resetFormatting": "Reset formatting",
         "duplicate": "Duplicate",
