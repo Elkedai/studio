@@ -3,17 +3,26 @@ import { useI18n } from 'vue-i18n'
 import { useStudio } from './useStudio'
 import { useStudioState } from './useStudioState'
 import { useRouter } from 'vue-router'
+import { normalizeTheme, type Theme } from '../utils/theme'
+import { isElkedai } from '../utils/elkedai-meta'
 import type { DropdownMenuItem } from '@nuxt/ui/runtime/components/DropdownMenu.vue.d.ts'
 
 /** The account menu (repository link, debug switch, sign out) and closing Studio: footer and Elkedai shell. */
 export function useUserMenu() {
   const { ui, host, gitProvider } = useStudio()
-  const { unsetActiveLocation } = useStudioState()
+  const { unsetActiveLocation, preferences, updatePreference } = useStudioState()
   const user = host.user.get()
   const { t } = useI18n()
   const router = useRouter()
   // Elkedai fork: "Mijn account" in this menu too, when the site's nav has that screen.
   const hasAccount = (host.meta.elkedai?.nav ?? []).some(group => group.items.some(item => item.action?.type === 'account'))
+
+  // Elkedai fork: Licht / Donker / Systeem as native checkbox items (keyboard operable, menu stays open).
+  const themeOptions: { value: Theme, label: string, icon: string }[] = [
+    { value: 'light', label: 'Licht', icon: 'i-lucide-sun' },
+    { value: 'dark', label: 'Donker', icon: 'i-lucide-moon' },
+    { value: 'system', label: 'Systeem', icon: 'i-lucide-monitor' },
+  ]
 
   const repositoryUrl = computed(() => gitProvider.api.getBranchUrl())
   const userMenuItems = computed(() => [
@@ -25,6 +34,19 @@ export function useUserMenu() {
             to: repositoryUrl.value,
             target: '_blank',
           },
+        ]
+      : undefined,
+    isElkedai(host.meta.elkedai)
+      ? [
+          { type: 'label' as const, label: 'Thema' },
+          ...themeOptions.map(option => ({
+            type: 'checkbox' as const,
+            label: option.label,
+            icon: option.icon,
+            checked: normalizeTheme(preferences.value.theme) === option.value,
+            onSelect: (e: Event) => e.preventDefault(),
+            onUpdateChecked: () => updatePreference('theme', option.value),
+          })),
         ]
       : undefined,
     [{

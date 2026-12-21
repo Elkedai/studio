@@ -1,16 +1,34 @@
 import { createSharedComposable } from './createSharedComposable'
 import { getCurrentInstance, ref, watch } from 'vue'
+import { usePreferredDark } from '@vueuse/core'
 import type { StudioHost } from '../types'
 import { useSidebar } from './useSidebar'
+import { useStudioState } from './useStudioState'
+import { normalizeTheme, resolveColorMode } from '../utils/theme'
+import { isElkedai } from '../utils/elkedai-meta'
 
 export const useUI = createSharedComposable((host: StudioHost) => {
   const sidebar = useSidebar()
   const isOpen = ref(false)
-  const colorMode = ref(host.ui.colorMode)
+  const colorMode = ref<'light' | 'dark'>(host.ui.colorMode)
 
-  host.on.colorModeChange((newColorMode) => {
-    colorMode.value = newColorMode
-  })
+  if (isElkedai(host.meta.elkedai)) {
+    // Elkedai fork: the editor's Licht / Donker / Systeem choice decides; Systeem follows the device live.
+    const { preferences } = useStudioState()
+    const prefersDark = usePreferredDark()
+    watch(
+      [() => preferences.value.theme, prefersDark],
+      ([theme, dark]) => {
+        colorMode.value = resolveColorMode(normalizeTheme(theme), dark)
+      },
+      { immediate: true },
+    )
+  }
+  else {
+    host.on.colorModeChange((newColorMode) => {
+      colorMode.value = newColorMode
+    })
+  }
 
   watch(isOpen, (value) => {
     if (value) {

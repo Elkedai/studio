@@ -1,4 +1,5 @@
 import type { StudioFeature } from './context'
+import type { Theme } from '../utils/theme'
 
 export type EditorMode = 'code' | 'tiptap'
 
@@ -8,6 +9,7 @@ export interface StudioConfig {
   editorMode: EditorMode
   debug: boolean
   enableAICompletion: boolean
+  theme?: Theme
 }
 
 export interface StudioLocation {

@@ -117,7 +117,10 @@ router.beforeEach((to, from) => {
 </script>
 
 <template>
-  <div :class="ui.colorMode.value">
+  <div
+    :class="ui.colorMode.value"
+    :style="{ colorScheme: ui.colorMode.value }"
+  >
     <UApp
       :portal="appPortal"
       :locale="uiLocale"
