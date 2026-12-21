@@ -379,7 +379,6 @@
 }
 .st-card-toggle:focus-visible {
   outline: 2px solid var(--st-accent);
-  outline-offset: 0;
 }
 .st-card-chev {
   flex: none;
@@ -793,4 +792,13 @@
 .st-grip [data-slot="leadingIcon"] {
   width: 16px;
   height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-control,
+  .st-media,
+  .st-card,
+  .st-card-chev {
+    transition: none;
+  }
 }

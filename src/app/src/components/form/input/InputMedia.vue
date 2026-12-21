@@ -5,6 +5,7 @@ import { ref, computed } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
 import { isImageFile, isVideoFile } from '../../../utils/file'
 import { Image } from '@unpic/vue'
+import { isElkedai } from '../../../utils/elkedai-meta'
 
 defineProps({
   formItem: {
@@ -15,7 +16,8 @@ defineProps({
 
 const model = defineModel<string>({ default: '' })
 
-const { mediaTree } = useStudio()
+const { mediaTree, host } = useStudio()
+const elkedai = isElkedai(host.meta.elkedai)
 
 const popoverOpen = ref(false)
 const search = ref('')
@@ -79,7 +81,7 @@ function selectMedia(media: TreeItem) {
       v-model="model"
       :placeholder="$t('studio.form.media.placeholder')"
       size="md"
-      variant="none"
+      :variant="elkedai ? 'none' : 'outline'"
       class="st-media-input"
     >
       <template #trailing>

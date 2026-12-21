@@ -6,6 +6,7 @@ import { pascalCase, titleCase, kebabCase, flatCase } from 'scule'
 import { buildFormTreeFromProps } from '../../utils/tiptap/props'
 import { useStudio } from '../../composables/useStudio'
 import { isEmpty } from '../../utils/object'
+import { isElkedai } from '../../utils/elkedai-meta'
 import type { ComponentMeta, FormTree } from '../../types'
 
 const props = defineProps({
@@ -35,6 +36,7 @@ const props = defineProps({
 const emit = defineEmits<{ focused: [] }>()
 
 const { host } = useStudio()
+const elkedai = isElkedai(host.meta.elkedai)
 
 const componentTag = computed(() => props.node?.attrs?.tag || props.node?.type?.name)
 const componentName = computed(() => pascalCase(componentTag.value))
@@ -204,6 +206,7 @@ function normalizePropsTree(tree: FormTree): FormTree {
   <div
     ref="root"
     tabindex="-1"
+    :class="{ 'p-3': !elkedai }"
     class="st-props min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
     @click.stop
   >

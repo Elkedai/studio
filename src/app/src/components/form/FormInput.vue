@@ -17,14 +17,14 @@ const form = defineModel({ type: Object as PropType<FormTree>, default: () => ({
 
 const displayLabel = computed(() => formItemInputLabel(props.formItem))
 
+// Initialize model value
+const model = ref(computeValue(props.formItem))
+
 // Elkedai: a list with a maximum shows "1 / 2" in the label row (design system "Knoppen 1 / 2").
 const limitCount = computed(() => {
   if (props.formItem.type !== 'array' || props.formItem.maxItems === undefined) return undefined
   return `${Array.isArray(model.value) ? model.value.length : 0} / ${props.formItem.maxItems}`
 })
-
-// Initialize model value
-const model = ref(computeValue(props.formItem))
 
 // Sync changes back to parent form
 watch(model, (newValue) => {
