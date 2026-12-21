@@ -22,6 +22,8 @@ export const Element = Node.create<ElementOptions>({
   group: 'block',
   content: 'block*',
   selectable: true,
+  // Elkedai: dragged by the grip in its card head (data-drag-handle).
+  draggable: true,
   inline: false,
 
   addOptions() {

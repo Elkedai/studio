@@ -6,7 +6,9 @@ import { kebabCase } from 'scule'
 import { getComponentLabel } from '../../../utils/tiptap/slots'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { useStudio } from '../../../composables/useStudio'
-import { standardNuxtUIComponents } from '../../../utils/tiptap/editor'
+import { standardNuxtUIComponents, computeStandardDragActions } from '../../../utils/tiptap/editor'
+import type { DropdownMenuItem } from '@nuxt/ui/runtime/components/DropdownMenu.vue.d.ts'
+import { useI18n } from 'vue-i18n'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { propsFocusRequest } from '../../../composables/usePageSelect'
 import { selectionInBlock } from '../../../utils/block-collapse'
@@ -16,6 +18,24 @@ const nodeProps = defineProps(nodeViewProps)
 const node = computed(() => nodeProps.node)
 
 const { host } = useStudio()
+const { t } = useI18n()
+
+// Elkedai: the card's grip is the block's drag handle (data-drag-handle, element spec `draggable`) and opens the
+// block menu: duplicate, copy, move up/down (the keyboard alternative to dragging), insert, delete. Built on open,
+// because the block's position changes as the document does.
+// The head keeps mousedown from ProseMirror, except on the grip: TipTap starts a block drag from that mousedown.
+function onHeadMousedown(event: MouseEvent) {
+  if ((event.target as HTMLElement | null)?.closest('[data-drag-handle]')) return
+  event.preventDefault()
+}
+const gripItems = ref<DropdownMenuItem[][]>([])
+function onGripMenu(open: boolean) {
+  if (!open) return
+  const pos = nodeProps.getPos()
+  if (typeof pos !== 'number') return
+  const [, ...groups] = computeStandardDragActions(nodeProps.editor as unknown as Parameters<typeof computeStandardDragActions>[0], { node: nodeProps.node.toJSON(), pos }, t)
+  gripItems.value = [[{ type: 'label', label: displayName.value }], ...groups]
+}
 
 // Elkedai: blocks start collapsed, so a page reads as its list of components. The cursor going inside one while the
 // editor has focus (a click on the page, a slash insert, typing) opens it; nested blocks on the way open too, as each
@@ -149,7 +169,7 @@ function updateComponentProps(props: Record<string, unknown>) {
 
 <template>
   <!-- Elkedai: a block is a design system card (`.card`/`.ch`/`.cb`, st.css): grip, toggle, actions, then its slots.
-       The grip column is a static icon; the editor's drag handle lands exactly on it on hover (dragHandleOffset).
+       The grip is the block's drag handle and menu (the editor has no floating handle).
        The head keeps mousedown from ProseMirror: else a click there puts the cursor in the first
        child, opening it too. -->
   <NodeViewWrapper
@@ -161,15 +181,31 @@ function updateComponentProps(props: Record<string, unknown>) {
     <div
       class="st-card-head"
       :contenteditable="false"
-      @mousedown.prevent
+      @mousedown="onHeadMousedown"
       @click="onToggleCollapse"
     >
-      <span
-        class="st-block-grip"
-        aria-hidden="true"
+      <UDropdownMenu
+        v-slot="{ open }"
+        :modal="false"
+        :items="gripItems"
+        :content="{ side: 'left' }"
+        :ui="{ content: 'w-48', label: 'text-xs' }"
+        @update:open="onGripMenu"
       >
-        <UIcon name="i-lucide-grip-vertical" />
-      </span>
+        <UButton
+          data-drag-handle
+          draggable="true"
+          color="neutral"
+          variant="ghost"
+          active-variant="soft"
+          size="sm"
+          icon="i-lucide-grip-vertical"
+          :aria-label="$t('studio.tiptap.drag.handle')"
+          :active="open"
+          class="st-grip"
+          @click.stop
+        />
+      </UDropdownMenu>
 
       <!-- The name is a real button, so the header works from the keyboard too (WCAG 2.1.1). -->
       <button

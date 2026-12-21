@@ -17,10 +17,6 @@ import TiptapTableGrips from '../../tiptap/TiptapTableGrips.vue'
 import ContentPageMeta from './ContentPageMeta.vue'
 import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
-import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
-import { excludeFrontmatterRule, dragHandleOffset } from '../../../utils/tiptap/drag-handle'
-import { nodeReference } from '../../../utils/tiptap/drag-handle-reference'
-import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
 import { createPageSelectBinding } from '../../../composables/usePageSelect'
 import { useEditorTabs } from '../../../composables/useEditorTabs'
@@ -100,48 +96,7 @@ const {
   suggestionItems,
   toolbarItems,
   emojiItems,
-  dragHandleItems,
-  setSelectedNode,
 } = useTiptapEditor()
-
-// Elkedai: the node the drag handle is on (set before TipTap positions the handle). `pos` feeds nodeReference via
-// `:get-referenced-virtual-element`; `onBlock` feeds dragHandleOffset. Note: @tiptap/extension-drag-handle-vue-3
-// (3.33) does not pass `getReferencedVirtualElement` on to the plugin, so today the handle is measured against the
-// hovered DOM and dragHandleOffset's grip insets are relative to that. Keep both: for a block card nodeDOM(pos) is
-// the same card, so the insets stay right if a later version forwards the prop.
-const dragHandle: { pos: number | null, onBlock: boolean } = { pos: null, onBlock: false }
-// Elkedai: on a component block the handle covers the card's grip column (see dragHandleOffset). The hover event
-// comes before TipTap positions the handle, so `onBlock` is current when the offset is computed.
-const dragHandleOptions = {
-  strategy: 'fixed' as const,
-  offset: ({ rects }: { rects: { reference: { height: number }, floating: { width: number, height: number } } }) =>
-    dragHandleOffset(dragHandle.onBlock, rects),
-}
-function onDragHandleHover(event: { node: { type?: string }, pos: number }) {
-  dragHandle.pos = event.pos
-  dragHandle.onBlock = event.node.type === 'element'
-}
-
-const nestedDragHandle: NestedOptions = {
-  // Default edge detection makes handles unreachable for D&D.
-  edgeDetection: 'none',
-  rules: [
-    excludeFrontmatterRule,
-    {
-      // slot is structural and never itself a drag target.
-      id: 'excludeSlotNode',
-      evaluate: (ctx: RuleContext) => ctx.node.type.name === 'slot' ? 1000 : 0,
-    },
-    {
-      // Keeps the handler at slot level by prevent the parent component to steal the target.
-      id: 'excludeElementFromOwnSlot',
-      evaluate: ({ node, depth, $pos }: RuleContext) =>
-        node.type.name === 'element' && $pos.depth > depth && $pos.node(depth + 1)?.type.name === 'slot'
-          ? 1000
-          : 0,
-    },
-  ],
-}
 
 const {
   MAX_AI_SELECTION_LENGTH,
@@ -168,7 +123,6 @@ onBeforeUnmount(() => pageSelect.dispose())
 
 const editorExtensions = computed(() => [
   ...aiExtensions.value,
-  DragHandleReset,
   pageSelect.extension,
   ...(sectionHighlight.enabled ? [sectionHighlight.extension] : []),
 ])
@@ -372,40 +326,6 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
             </UTooltip>
           </template>
         </UEditorToolbar>
-
-        <!-- Elkedai: always `fixed` (important: the plugin starts it with an inline `position: absolute`). floating-ui
-             measures against the element's offset parent, so the first hover placed the handle off by its wrapper's offset. -->
-        <UEditorDragHandle
-          v-slot="{ ui }"
-          :editor="editor"
-          :nested="nestedDragHandle"
-          :options="dragHandleOptions"
-          class="fixed!"
-          :ui="{ root: 'transition-none' }"
-          :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
-          @hover="onDragHandleHover"
-          @node-change="setSelectedNode"
-        >
-          <UDropdownMenu
-            v-slot="{ open }"
-            :modal="false"
-            :items="dragHandleItems(editor)"
-            :content="{ side: 'left' }"
-            :ui="{ content: 'w-48', label: 'text-xs' }"
-            @update:open="editor.chain().setMeta('lockDragHandle', $event).run()"
-          >
-            <UButton
-              color="neutral"
-              variant="ghost"
-              active-variant="soft"
-              size="sm"
-              icon="i-lucide-grip-vertical"
-              :aria-label="$t('studio.tiptap.drag.handle')"
-              :active="open"
-              :class="[ui.handle(), 'st-grip']"
-            />
-          </UDropdownMenu>
-        </UEditorDragHandle>
 
         <TiptapTableGrips :editor="editor" />
 

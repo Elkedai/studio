@@ -2,7 +2,7 @@ import type { JSONContent, Editor } from '@tiptap/core'
 import { describe, test, expect, afterEach } from 'vitest'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import { createEditor } from '../../../../utils/editor'
-import { dropWouldLandInElement } from '../../../../../src/utils/tiptap/extensions/slot-drop-guard'
+import { dropWouldLandInElement, dropBesideElement } from '../../../../../src/utils/tiptap/extensions/slot-drop-guard'
 
 function posInside(editor: Editor, text: string): number {
   let pos = -1
@@ -72,5 +72,59 @@ describe('slot-drop-guard › dropWouldLandInElement', () => {
     editor = buildEditor()
     const pos = posInside(editor, 'loose-in-element')
     expect(dropWouldLandInElement(editor.state.doc, pos, Slice.empty)).toBe(false)
+  })
+})
+
+describe('slot-drop-guard › dropBesideElement', () => {
+  let editor: Editor | undefined
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+  })
+
+  const json: JSONContent = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'before' }] },
+      {
+        type: 'element',
+        attrs: { tag: 'card', props: {} },
+        content: [
+          { type: 'slot', attrs: { name: 'title', props: {} }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }] },
+          { type: 'slot', attrs: { name: 'default', props: {} }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'b' }] }] },
+        ],
+      },
+    ],
+  }
+
+  function elementRange(ed: Editor) {
+    let from = -1
+    let to = -1
+    ed.state.doc.descendants((node, pos) => {
+      if (from === -1 && node.type.name === 'element') {
+        from = pos
+        to = pos + node.nodeSize
+        return false
+      }
+    })
+    return { from, to }
+  }
+
+  test('a drop at the start of an element goes before it', () => {
+    editor = createEditor(json)
+    const { from } = elementRange(editor)
+    expect(dropBesideElement(editor.state.doc, from + 1, paragraphSlice(editor))).toBe(from)
+  })
+
+  test('a drop at the end of an element goes after it', () => {
+    editor = createEditor(json)
+    const { to } = elementRange(editor)
+    expect(dropBesideElement(editor.state.doc, to - 1, paragraphSlice(editor))).toBe(to)
+  })
+
+  test('a drop inside a slot is left alone', () => {
+    editor = createEditor(json)
+    expect(dropBesideElement(editor.state.doc, posInside(editor, 'b'), paragraphSlice(editor))).toBeNull()
   })
 })

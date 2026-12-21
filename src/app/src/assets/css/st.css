@@ -766,18 +766,6 @@
 .st-block-body > [data-node-view-content] > .st-slot[data-slot-name="title"] {
   order: -1;
 }
-.st-block-grip {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 32px;
-  color: var(--st-dim);
-}
-.st-block-grip > * {
-  width: 16px;
-  height: 16px;
-}
 .st-block .st-card-head {
   cursor: pointer;
   user-select: none;
@@ -785,8 +773,9 @@
 .st-block-body {
   display: block;
 }
-/* The editor's drag handle, sized as the design system grip (24x32) so it covers the grip column exactly. */
+/* The block grip: drag handle and block menu, sized as the design system grip (24x32). */
 .st-grip {
+  cursor: grab;
   justify-content: center;
   width: 24px;
   height: 32px;
