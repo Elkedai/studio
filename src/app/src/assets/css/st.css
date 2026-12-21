@@ -578,6 +578,7 @@
 }
 .st-crumbs {
   display: flex;
+  flex: 1;
   align-items: center;
   min-width: 0;
   max-width: 100%;
@@ -800,4 +801,187 @@
   .st-card-chev {
     transition: none;
   }
+}
+
+/* ---------- Main navigation (design system `.nav`) ----------
+ * ShellMainNav: head (logo + collapse), groups with items and the current section's sub-items, account row. */
+.st-nav {
+  background: var(--st-canvas);
+  border-right: 1px solid var(--st-line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.st-nav-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 56px;
+  padding: 0 8px 0 16px;
+}
+.st-nav-head--collapsed {
+  justify-content: center;
+  padding: 0 8px;
+}
+.st-nav-logo {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--st-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-nav-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+.st-nav-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-nav-group {
+  margin: 16px 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--st-dim);
+}
+.st-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--st-r);
+  background: none;
+  color: var(--st-ink-2);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.st-nav-item--collapsed {
+  justify-content: center;
+  padding: 0;
+}
+.st-nav-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--st-dim);
+}
+.st-nav-item:hover,
+.st-nav-sub:hover,
+.st-nav-account:hover {
+  background: var(--st-hover);
+  color: var(--st-ink);
+}
+.st-nav-item.is-current {
+  background: var(--st-surface);
+  color: var(--st-ink);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+.st-nav-item.is-current .st-nav-icon {
+  color: var(--st-ink);
+}
+.st-nav-subs {
+  margin: 2px 0 6px !important; /* beats the list reset above, as in the design system */
+}
+.st-nav-sub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px 0 38px;
+  border: 0;
+  border-radius: var(--st-r);
+  background: none;
+  color: var(--st-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.st-nav-sub[aria-current] {
+  color: var(--st-ink);
+  font-weight: 600;
+}
+.st-nav-sub[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 19px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--st-ink);
+}
+.st-nav-foot {
+  flex: none;
+  padding: 6px 8px;
+  border-top: 1px solid var(--st-line);
+}
+.st-nav-foot--collapsed {
+  display: flex;
+  justify-content: center;
+}
+.st-nav-local {
+  display: block;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--st-dim);
+}
+.st-nav-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--st-r);
+  background: none;
+  color: var(--st-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.st-nav-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--st-primary);
+  color: var(--st-on-primary);
+  font-size: 12px;
+  font-weight: 600;
+  object-fit: cover;
+}
+.st-nav-who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+.st-nav-who b {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-nav-who small {
+  display: block;
+  font-size: 13px;
+  color: var(--st-dim);
+}
+.st-nav-account-chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--st-dim);
 }

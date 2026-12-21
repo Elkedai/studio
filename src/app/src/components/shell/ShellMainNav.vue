@@ -66,12 +66,15 @@ function onResizeKey(event: KeyboardEvent) {
   setNavWidth(next)
 }
 
-const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm font-medium text-left text-default cursor-pointer hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+/** Account row: initials in the avatar, the site role below the name (design system `.nav-foot`). */
+const ROLE_LABELS: Record<string, string> = { superadmin: 'Superbeheerder', admin: 'Beheerder', editor: 'Redacteur' }
+const initials = computed(() => (user?.name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]!.toUpperCase()).join(''))
+const roleLabel = computed(() => user?.role ? (ROLE_LABELS[user.role] ?? user.role) : undefined)
 </script>
 
 <template>
   <div
-    class="fixed top-0 bottom-0 left-0 flex flex-col overflow-x-clip bg-muted border-r border-default"
+    class="st-nav fixed top-0 bottom-0 left-0 flex flex-col overflow-x-clip"
     :class="{ 'motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-[ease]': !isResizingNav }"
     :style="{ width: `${navWidth}px` }"
   >
@@ -96,12 +99,12 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
       />
     </div>
     <div
-      class="flex items-center h-14 shrink-0 gap-2"
-      :class="navCollapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-2'"
+      class="st-nav-head"
+      :class="navCollapsed && 'st-nav-head--collapsed'"
     >
       <span
         v-if="!navCollapsed"
-        class="truncate text-[15px] font-semibold text-highlighted"
+        class="st-nav-logo"
       >{{ title }}</span>
       <UTooltip
         v-if="canExpandNav"
@@ -120,7 +123,7 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
     </div>
 
     <nav
-      class="flex-1 overflow-y-auto px-2 pb-4"
+      class="st-nav-body"
       aria-label="Hoofdmenu Studio"
     >
       <template
@@ -129,7 +132,7 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
       >
         <h2
           v-if="!navCollapsed"
-          class="mt-4 first:mt-1 mb-1 px-2 text-[11px] leading-4 font-semibold tracking-[0.08em] uppercase text-muted"
+          class="st-nav-group"
         >
           {{ group.label }}
         </h2>
@@ -149,7 +152,8 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
             >
               <button
                 type="button"
-                :class="[itemClass, navCollapsed ? 'justify-center px-0' : 'px-2.5', isItemCurrent(item) && 'text-highlighted font-semibold', (overview === item.label || isActive(item.action)) && 'bg-accented']"
+                class="st-nav-item"
+                :class="{ 'st-nav-item--collapsed': navCollapsed, 'is-current': isItemCurrent(item) }"
                 :aria-current="(overview === item.label || isActive(item.action)) ? 'page' : undefined"
                 :aria-expanded="item.children?.length && !navCollapsed ? expanded === item.label : undefined"
                 :aria-label="navCollapsed ? item.label : undefined"
@@ -158,15 +162,14 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
                 <UIcon
                   v-if="item.icon"
                   :name="item.icon"
-                  class="size-5 shrink-0 text-muted"
-                  :class="isItemCurrent(item) && 'text-highlighted'"
+                  class="st-nav-icon"
                 />
                 <span v-if="!navCollapsed">{{ item.label }}</span>
               </button>
             </UTooltip>
             <ul
               v-if="item.children?.length && !navCollapsed && expanded === item.label"
-              class="mt-0.5 mb-1"
+              class="st-nav-subs"
             >
               <li
                 v-for="child in item.children"
@@ -174,7 +177,7 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
               >
                 <button
                   type="button"
-                  :class="[itemClass, 'min-h-8 pl-[42px] pr-2.5 font-normal text-muted', isActive(child.action) && 'text-highlighted font-semibold']"
+                  class="st-nav-sub"
                   :aria-current="isActive(child.action) ? 'page' : undefined"
                   @click="child.action && open(child.action)"
                 >
@@ -188,12 +191,12 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
     </nav>
 
     <div
-      class="shrink-0 border-t border-default p-2"
-      :class="navCollapsed && 'flex justify-center'"
+      class="st-nav-foot"
+      :class="navCollapsed && 'st-nav-foot--collapsed'"
     >
       <span
         v-if="localLabel && !navCollapsed"
-        class="block px-2 py-1.5 text-xs text-muted"
+        class="st-nav-local"
       >
         {{ $t('studio.footer.localFilesystem') }}
       </span>
@@ -217,17 +220,36 @@ const itemClass = 'flex items-center gap-3 w-full min-h-9 rounded-lg text-sm fon
             />
           </div>
         </template>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          :avatar="{ src: user?.avatar, alt: user?.name, size: 'sm' }"
-          class="w-full px-2 py-1.5 font-medium"
-          :class="navCollapsed && 'justify-center'"
-          :label="navCollapsed ? undefined : user?.name"
+        <button
+          type="button"
+          class="st-nav-account"
           :aria-label="navCollapsed ? user?.name : undefined"
-          trailing-icon="i-lucide-chevrons-up-down"
-          :ui="{ trailingIcon: navCollapsed ? 'hidden' : 'ms-auto size-4 text-muted' }"
-        />
+        >
+          <img
+            v-if="user?.avatar"
+            :src="user.avatar"
+            alt=""
+            class="st-nav-avatar"
+          >
+          <span
+            v-else
+            class="st-nav-avatar"
+            aria-hidden="true"
+          >{{ initials }}</span>
+          <span
+            v-if="!navCollapsed"
+            class="st-nav-who"
+          >
+            <b>{{ user?.name }}</b>
+            <small v-if="roleLabel">{{ roleLabel }}</small>
+          </span>
+          <UIcon
+            v-if="!navCollapsed"
+            name="i-lucide-chevrons-up-down"
+            class="st-nav-account-chev"
+            aria-hidden="true"
+          />
+        </button>
       </UDropdownMenu>
     </div>
   </div>

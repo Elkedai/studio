@@ -2,7 +2,7 @@ import type { ElkedaiNavAction } from '../types'
 
 // Elkedai: app shell (studio.elkedai.shell) — main sidebar, top bar, and the editor panel next to the site.
 
-export const SHELL_NAV_WIDTH = 240
+export const SHELL_NAV_WIDTH = 232
 export const SHELL_NAV_MIN_WIDTH = 200
 export const SHELL_NAV_MAX_WIDTH = 360
 export const SHELL_RAIL_WIDTH = 64

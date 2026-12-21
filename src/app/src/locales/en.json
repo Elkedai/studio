@@ -455,6 +455,9 @@
       "edit": "Edit",
       "navigate": "Go to page",
       "menuLabel": "Link on the page"
+    },
+    "breadcrumb": {
+      "more": "Hidden path items"
     }
   }
 }
