@@ -118,8 +118,8 @@ function selectIcon(icon: string) {
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
-    <div class="flex items-center justify-center size-6 bg-muted border border-muted rounded shrink-0">
+  <div class="flex items-center gap-2">
+    <div class="flex items-center justify-center size-9 bg-muted border border-muted rounded-lg shrink-0">
       <UIcon
         v-if="model"
         :name="resolvedIconName"
@@ -134,8 +134,8 @@ function selectIcon(icon: string) {
     <UInput
       v-model="model"
       :placeholder="$t('studio.form.icon.placeholder')"
-      size="xs"
-      class="flex-1"
+      size="md"
+      class="st-control flex-1"
     >
       <template #trailing>
         <UPopover
@@ -145,7 +145,7 @@ function selectIcon(icon: string) {
           :ui="{ content: 'z-[1000]' }"
         >
           <UButton
-            size="xs"
+            size="sm"
             color="neutral"
             variant="none"
             icon="i-lucide-search"

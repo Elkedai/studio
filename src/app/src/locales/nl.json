@@ -372,6 +372,7 @@
       "cancelSelection": "Annuleren"
     },
     "form": {
+      "optional": "optioneel",
       "array": {
         "addItem": "{label} toevoegen",
         "deleteItem": "Item verwijderen",

@@ -17,7 +17,7 @@ const model = defineModel<number>({ default: 0 })
     v-model="model"
     type="number"
     :placeholder="$t('studio.form.number.placeholder')"
-    size="xs"
-    class="w-full"
+    size="md"
+    class="st-control w-full"
   />
 </template>

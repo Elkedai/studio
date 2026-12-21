@@ -1,0 +1,298 @@
+/*
+ * Elkedai fork: Studio design system components (artifact "Studio design system",
+ * docs/superpowers/specs/2026-12-20-studio-design-system.html). Injected into the shadow root by app.vue
+ * after elkedai-theme.css, only with `studio.elkedai` configured (the --st-* tokens come from themeCss).
+ * Rules key on our own st-* classes, or on Nuxt UI data-slot attributes inside an st-* container.
+ * Unlayered, so they win over Nuxt UI's Tailwind utilities (in @layer) at any specificity.
+ */
+
+/* ---------- Field (.f): label, control, hint or error, 6px apart ----------
+ * StField renders UFormField: root > [data-slot=wrapper] (label) + container div (control, help/error).
+ * Both wrappers are flattened so label, control, focus-point button and hint share one grid. */
+.st-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.st-field > [data-slot="wrapper"],
+.st-field > [data-slot="wrapper"] ~ div {
+  display: contents;
+}
+.st-field + .st-field {
+  margin-top: 16px;
+}
+/* Several fields in one container (InputObject): 16px apart. */
+.st-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.st-fields > .st-field + .st-field {
+  margin-top: 0;
+}
+
+.st-label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--st-ink);
+}
+.st-label-opt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--st-dim);
+}
+.st-label-tip {
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--st-muted);
+  cursor: help;
+}
+.st-label-count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--st-dim);
+  font-variant-numeric: tabular-nums;
+}
+.st-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--st-muted);
+}
+.st-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--st-err);
+}
+.st-error-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---------- Control (.ctl): input, textarea, select, combobox, date, number ----------
+ * `st-control` sits on the Nuxt UI root (UInput, UTextarea, UInputMenu: the bordered element is the
+ * [data-slot=base] child) or on the base itself (USelect, USelectMenu, UInputDate). */
+.st-control {
+  width: 100%;
+}
+.st-control[data-slot="base"],
+.st-control > [data-slot="base"] {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--st-field);
+  border-radius: var(--st-r);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: none;
+  opacity: 1;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+/* Room for a trailing icon or button (search, calendar, chevron, media picker). */
+.st-control[data-slot="base"]:has(> [data-slot="trailing"]),
+.st-control:has(> [data-slot="trailing"]) > [data-slot="base"] {
+  padding-inline-end: 36px;
+}
+.st-control [data-slot="base"]::placeholder,
+.st-control[data-slot="base"] [data-slot="placeholder"],
+.st-control [data-slot="segment"][data-placeholder] {
+  color: var(--st-dim);
+}
+.st-control[data-slot="base"]:hover,
+.st-control > [data-slot="base"]:hover {
+  border-color: var(--st-ink-2);
+}
+.st-control[data-slot="base"]:focus-within,
+.st-control > [data-slot="base"]:focus {
+  /* !important: elkedai-theme.css draws an outline on every focused button (the select trigger). */
+  outline: none !important;
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 3px var(--st-accent-soft);
+}
+.st-control[data-slot="base"][aria-invalid="true"],
+.st-control > [data-slot="base"][aria-invalid="true"] {
+  border-color: var(--st-err);
+}
+.st-control[data-slot="base"][aria-invalid="true"]:focus-within,
+.st-control > [data-slot="base"][aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px var(--st-err-soft);
+}
+.st-control[data-slot="base"]:is(:disabled, [data-disabled]),
+.st-control > [data-slot="base"]:disabled {
+  border-color: var(--st-line-2);
+  background: var(--st-sunken);
+  color: var(--st-dim);
+  cursor: not-allowed;
+}
+.st-control > [data-slot="base"][readonly] {
+  border-color: var(--st-line-2);
+  background: var(--st-sunken);
+}
+.st-control > textarea[data-slot="base"] {
+  min-height: 84px;
+  resize: vertical;
+}
+/* Date segments: same text size as the other controls. */
+.st-control [data-slot="segment"] {
+  font-size: 14px;
+}
+
+/* ---------- Switch (.sw): 36x20 track, 16px knob, label to the right ---------- */
+.st-switch [data-slot="base"] {
+  width: 36px;
+  height: 20px;
+  background: var(--st-field);
+}
+.st-switch [data-slot="base"][data-state="checked"] {
+  background: var(--st-primary);
+}
+.st-switch [data-slot="thumb"] {
+  width: 16px;
+  height: 16px;
+  background: var(--st-surface);
+}
+.st-switch [data-slot="thumb"][data-state="checked"] {
+  background: var(--st-on-primary);
+}
+.dark .st-switch [data-slot="thumb"][data-state="unchecked"] {
+  background: var(--st-ink);
+}
+/* A field holding a switch: switch left, label and hint right of it. */
+.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) {
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) [data-slot="labelWrapper"],
+.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) :is(.st-hint, .st-error) {
+  grid-column: 2;
+}
+.st-field:has(> [data-slot="wrapper"] ~ div > .st-switch) [data-slot="labelWrapper"] {
+  grid-row: 1;
+}
+.st-field > [data-slot="wrapper"] ~ div > .st-switch {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+
+/* ---------- Media (.media): thumb 56x40, path, picker ---------- */
+.st-media {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--st-field);
+  border-radius: var(--st-r);
+  background: var(--st-surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.st-media:hover {
+  border-color: var(--st-ink-2);
+}
+.st-media:focus-within {
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 3px var(--st-accent-soft);
+}
+.st-media-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--st-r-sm);
+  background: var(--st-canvas);
+  color: var(--st-dim);
+}
+.st-media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.st-media-thumb > :not(img) {
+  width: 20px;
+  height: 20px;
+}
+.st-media-input {
+  flex: 1;
+  min-width: 0;
+}
+.st-media-input [data-slot="trailing"] [data-slot="base"] {
+  color: var(--st-muted);
+}
+.st-media-input [data-slot="trailing"] [data-slot="base"]:hover {
+  color: var(--st-ink);
+}
+.st-media-input > [data-slot="base"] {
+  min-height: 24px;
+  padding: 0 32px 0 0;
+  border: 0;
+  background: none;
+  color: var(--st-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  box-shadow: none;
+  outline: none;
+}
+.st-media-input > [data-slot="base"]::placeholder {
+  color: var(--st-dim);
+  font-weight: 400;
+}
+
+/* ---------- Chips (.chips): tags inside a control-like box ---------- */
+.st-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px;
+  border: 1px solid var(--st-field);
+  border-radius: var(--st-r);
+  background: var(--st-surface);
+}
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-r-sm);
+  background: var(--st-canvas);
+  color: var(--st-ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.st-chip [data-slot="base"] {
+  color: var(--st-muted);
+}
+.st-chip [data-slot="base"]:hover {
+  color: var(--st-ink);
+}

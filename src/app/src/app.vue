@@ -7,6 +7,7 @@ import * as locales from '@nuxt/ui/locale'
 import { showStudioTabs } from './utils/breadcrumb'
 import { themeCss } from '../../module/src/runtime/theme/css'
 import elkedaiTheme from './assets/css/elkedai-theme.css?raw'
+import stCss from './assets/css/st.css?raw'
 import ShellPageLinkMenu from './components/shell/ShellPageLinkMenu.vue'
 
 const { host, ui, isReady, context, documentTree } = useStudio()
@@ -40,13 +41,13 @@ watch(ui.sidebar.sidebarWidth, () => {
 const appPortal = ref<HTMLElement>()
 
 // Elkedai theme: only with `studio.elkedai` configured. Appended last to the shadow root, so it wins
-// over Studio's own styles at equal specificity.
+// over Studio's own styles at equal specificity. st.css (design system components) comes last.
 onMounted(() => {
   const root = appPortal.value?.getRootNode()
   if (!Object.keys(host.meta.elkedai ?? {}).length || !(root instanceof ShadowRoot) || root.querySelector('style[data-elkedai-theme]')) return
   const style = document.createElement('style')
   style.setAttribute('data-elkedai-theme', '')
-  style.textContent = `${themeCss(host.meta.elkedai)}\n${elkedaiTheme}`
+  style.textContent = `${themeCss(host.meta.elkedai)}\n${elkedaiTheme}\n${stCss}`
   root.append(style)
 })
 

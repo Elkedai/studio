@@ -44,8 +44,8 @@ const dateValue = computed<DateValue | undefined>({
   <UInputDate
     ref="inputDate"
     v-model="dateValue"
-    size="xs"
-    class="w-full"
+    size="md"
+    class="st-control w-full"
     :granularity="$props.formItem?.type === 'date' ? 'day' : 'minute'"
   >
     <template #trailing>
@@ -53,7 +53,7 @@ const dateValue = computed<DateValue | undefined>({
         <UButton
           color="neutral"
           variant="link"
-          size="xs"
+          size="sm"
           icon="i-lucide-calendar"
           :aria-label="$t('studio.form.date.selectDate')"
           class="px-0"

@@ -65,40 +65,23 @@ function getDefault(type: string) {
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="st-fields">
     <template v-if="entries.length">
-      <UFormField
+      <StField
         v-for="entry in entries"
         :key="entry.key"
         :name="entry.key"
-        :label="entry.formItem.tooltip ? undefined : entry.label"
-        :description="entry.formItem.description"
-        :ui="{
-          label: 'text-xs font-medium tracking-tight',
-          description: 'text-[10px] text-muted',
-        }"
+        :label="entry.label"
+        :hint="entry.formItem.description"
+        :tooltip="entry.formItem.tooltip"
       >
-        <template
-          v-if="entry.formItem.tooltip"
-          #label
-        >
-          <span class="inline-flex items-center gap-1.5 min-w-0">
-            <span class="truncate">{{ entry.label }}</span>
-            <UTooltip :text="entry.formItem.tooltip">
-              <UIcon
-                name="i-lucide-circle-help"
-                class="size-3.5 text-muted shrink-0 cursor-help"
-              />
-            </UTooltip>
-          </span>
-        </template>
         <InputWrapper
           :model-value="entry.value"
           :form-item="entry.formItem"
           :level="childLevel"
           @update:model-value="updateValue(entry.key, $event)"
         />
-      </UFormField>
+      </StField>
     </template>
 
     <div

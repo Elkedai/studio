@@ -203,8 +203,8 @@ async function clear() {
         :aria-label="ariaLabel"
         :aria-describedby="current.kind !== 'empty' && !viaFieldHint ? summaryId : undefined"
         trailing-icon="i-lucide-search"
-        size="xs"
-        class="w-full"
+        size="md"
+        class="st-control w-full"
         @update:model-value="choose"
       >
         <template #empty>

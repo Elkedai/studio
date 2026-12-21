@@ -216,21 +216,24 @@ function moveItem(index: number, offset: number) {
         :placeholder="$t('studio.form.text.selectPlaceholder')"
         :portal="false"
         multiple
-        size="xs"
-        class="w-full"
+        size="md"
+        class="st-control w-full"
       />
     </div>
 
     <!-- Array of Strings -->
     <template v-else-if="itemsType === 'string'">
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div
+        v-if="items.length"
+        class="st-chips"
+      >
         <UBadge
           v-for="item in items"
           :key="item.label"
           variant="subtle"
           color="neutral"
-          size="xs"
-          class="min-w-0"
+          size="md"
+          class="st-chip"
         >
           <UInput
             v-if="activeIndex === item.index"
@@ -244,7 +247,7 @@ function moveItem(index: number, offset: number) {
           />
           <span
             v-else
-            class="truncate max-w-32 text-xs"
+            class="truncate max-w-40"
           >
             {{ item.value }}
           </span>

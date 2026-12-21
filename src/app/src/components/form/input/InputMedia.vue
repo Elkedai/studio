@@ -3,7 +3,7 @@ import type { FormItem, TreeItem } from '../../../types'
 import type { PropType } from 'vue'
 import { ref, computed } from 'vue'
 import { useStudio } from '../../../composables/useStudio'
-import { isImageFile } from '../../../utils/file'
+import { isImageFile, isVideoFile } from '../../../utils/file'
 import { Image } from '@unpic/vue'
 
 defineProps({
@@ -60,39 +60,37 @@ function selectMedia(media: TreeItem) {
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
-    <div
-      class="flex items-center justify-center size-6 bg-muted border border-muted rounded shrink-0 overflow-hidden"
-    >
+  <div class="st-media">
+    <div class="st-media-thumb">
       <Image
-        v-if="model"
+        v-if="model && !isVideoFile(model)"
         :src="model"
-        width="24"
-        height="24"
-        :alt="model"
-        class="size-6 object-cover"
+        width="56"
+        height="40"
+        alt=""
       />
       <UIcon
         v-else
-        name="i-lucide-image"
-        class="text-dimmed"
+        :name="model ? 'i-lucide-video' : 'i-lucide-image'"
       />
     </div>
 
     <UInput
       v-model="model"
       :placeholder="$t('studio.form.media.placeholder')"
-      size="xs"
-      class="flex-1"
+      size="md"
+      variant="none"
+      class="st-media-input"
     >
       <template #trailing>
         <UPopover v-model:open="popoverOpen">
           <UButton
-            size="xs"
+            size="sm"
             color="neutral"
             variant="none"
             icon="i-lucide-search"
             class="cursor-pointer"
+            :aria-label="$t('studio.form.media.searchPlaceholder')"
           />
 
           <template #content>

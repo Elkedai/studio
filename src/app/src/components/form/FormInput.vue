@@ -91,30 +91,12 @@ function computeValue(formItem: FormItem): unknown {
 </script>
 
 <template>
-  <UFormField
+  <StField
     :name="formItem.id"
-    :label="formItem.tooltip ? undefined : displayLabel"
-    :description="formItem.description"
-    :ui="{
-      root: 'w-full mt-2',
-      label: 'text-xs font-semibold tracking-tight',
-      description: 'text-[10px] text-muted',
-    }"
+    :label="displayLabel"
+    :hint="formItem.description"
+    :tooltip="formItem.tooltip"
   >
-    <template
-      v-if="formItem.tooltip"
-      #label
-    >
-      <span class="inline-flex items-center gap-1.5 min-w-0">
-        <span class="truncate">{{ displayLabel }}</span>
-        <UTooltip :text="formItem.tooltip">
-          <UIcon
-            name="i-lucide-circle-help"
-            class="size-3.5 text-muted shrink-0"
-          />
-        </UTooltip>
-      </span>
-    </template>
     <InputWrapper
       v-model="model"
       :form-item="formItem"
@@ -123,8 +105,8 @@ function computeValue(formItem: FormItem): unknown {
     <template v-if="focusImage !== null">
       <UButton
         ref="focusButton"
-        class="mt-2"
-        size="sm"
+        class="justify-self-start"
+        size="md"
         color="neutral"
         variant="outline"
         label="Focuspunt kiezen"
@@ -144,5 +126,5 @@ function computeValue(formItem: FormItem): unknown {
         />
       </Teleport>
     </template>
-  </UFormField>
+  </StField>
 </template>

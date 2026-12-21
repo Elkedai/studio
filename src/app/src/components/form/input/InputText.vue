@@ -86,8 +86,8 @@ function handleMediaCancel() {
     v-model="(model as string)"
     :items="selectItems"
     :placeholder="$t('studio.form.text.selectPlaceholder')"
-    size="xs"
-    class="w-full"
+    size="md"
+    class="st-control w-full"
   />
 
   <!-- Icon input -->
@@ -103,8 +103,8 @@ function handleMediaCancel() {
     <UInput
       v-model="(model as string)"
       :placeholder="formItem?.placeholder || $t('studio.form.text.placeholder')"
-      size="xs"
-      class="w-full"
+      size="md"
+      class="st-control w-full"
     >
       <template
         v-if="isMediaProp"
@@ -112,7 +112,7 @@ function handleMediaCancel() {
       >
         <UTooltip :text="$t(`studio.mediaPicker.${mediaType}.title`)">
           <UButton
-            size="xs"
+            size="sm"
             color="neutral"
             variant="none"
             :icon="mediaType === 'video' ? 'i-lucide-video' : 'i-lucide-image'"

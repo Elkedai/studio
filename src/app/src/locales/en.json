@@ -373,6 +373,7 @@
       "cancelSelection": "Cancel"
     },
     "form": {
+      "optional": "optional",
       "array": {
         "addItem": "Add {label}",
         "deleteItem": "Delete item",

@@ -16,9 +16,9 @@ const model = defineModel<string | number>({ default: '' })
   <UTextarea
     v-model="(model as string)"
     :placeholder="formItem?.placeholder || $t('studio.form.text.placeholder')"
-    :rows="4"
+    :rows="3"
     autoresize
-    size="xs"
-    class="w-full"
+    size="md"
+    class="st-control w-full"
   />
 </template>

@@ -5,6 +5,7 @@ const model = defineModel({ type: Boolean, default: false })
 <template>
   <USwitch
     v-model="model"
-    size="xs"
+    size="md"
+    class="st-switch"
   />
 </template>
