@@ -152,56 +152,50 @@ function moveItem(index: number, offset: number) {
 </script>
 
 <template>
-  <div>
-    <!-- Array of Objects -->
+  <div class="st-card-list">
+    <!-- Array of Objects: one card per item (st.css), 8px apart -->
     <template v-if="itemsType === 'object'">
-      <div class="flex flex-col gap-2 mt-2">
-        <Collapsible
-          v-for="item in items"
-          :key="item.index"
-          :open="activeIndex === item.index"
-          :label="item.label"
-          class="group/item"
-          @update:open="open => activeIndex = open ? item.index : null"
-        >
-          <template #actions>
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="2xs"
-              icon="i-lucide-arrow-up"
-              class="opacity-0 group-hover/item:opacity-100 transition-opacity"
-              :aria-label="$t('studio.form.array.moveItemUp')"
-              @click.stop="moveItem(item.index, -1)"
-            />
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="2xs"
-              icon="i-lucide-arrow-down"
-              class="opacity-0 group-hover/item:opacity-100 transition-opacity"
-              :aria-label="$t('studio.form.array.moveItemDown')"
-              @click.stop="moveItem(item.index, 1)"
-            />
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="2xs"
-              icon="i-lucide-trash"
-              class="opacity-0 group-hover/item:opacity-100 transition-opacity"
-              :aria-label="$t('studio.form.array.deleteItem')"
-              @click.stop="deleteItem(item.index)"
-            />
-          </template>
-
-          <InputWrapper
-            :model-value="item.value"
-            :form-item="formItem"
-            :level="childLevel"
-            @update:model-value="updateItem(item.index, $event)"
+      <StCard
+        v-for="item in items"
+        :key="item.index"
+        :open="activeIndex === item.index"
+        :title="item.label"
+        @update:open="(open?: boolean) => activeIndex = open ? item.index : null"
+      >
+        <template #actions>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-arrow-up"
+            class="st-card-action"
+            :aria-label="$t('studio.form.array.moveItemUp')"
+            @click.stop="moveItem(item.index, -1)"
           />
-        </Collapsible>
-      </div>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-arrow-down"
+            class="st-card-action"
+            :aria-label="$t('studio.form.array.moveItemDown')"
+            @click.stop="moveItem(item.index, 1)"
+          />
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-trash"
+            class="st-card-action"
+            :aria-label="$t('studio.form.array.deleteItem')"
+            @click.stop="deleteItem(item.index)"
+          />
+        </template>
+
+        <InputWrapper
+          :model-value="item.value"
+          :form-item="formItem"
+          :level="childLevel"
+          @update:model-value="updateItem(item.index, $event)"
+        />
+      </StCard>
     </template>
 
     <!-- Array of Enum Strings -->
@@ -285,29 +279,25 @@ function moveItem(index: number, offset: number) {
       </p>
     </div>
 
-    <!-- Add button -->
-    <div
+    <!-- Add button (design system `.add`); the limit itself is the count in the field label. -->
+    <button
       v-if="itemsType && !hasOptions"
-      class="flex"
-      :class="{ 'justify-end': items.length > 0 }"
+      type="button"
+      class="st-add"
+      :disabled="atLimit"
+      :aria-describedby="atLimit ? limitId : undefined"
+      @click="addItem"
     >
-      <UButton
-        variant="link"
-        color="neutral"
-        size="xs"
-        icon="i-lucide-plus"
-        :disabled="atLimit"
-        :aria-describedby="maxItems !== undefined ? limitId : undefined"
-        @click="addItem"
-      >
-        {{ upperFirst($t('studio.form.array.addItem', { label: arrayItemNoun(formItem, listLabel) })) }}
-      </UButton>
-    </div>
+      <UIcon
+        name="i-lucide-plus"
+        aria-hidden="true"
+      />
+      {{ upperFirst($t('studio.form.array.addItem', { label: arrayItemNoun(formItem, listLabel) })) }}
+    </button>
     <p
-      v-if="maxItems !== undefined && itemsType && !hasOptions"
+      v-if="atLimit && itemsType && !hasOptions"
       :id="limitId"
-      class="text-xs text-muted"
-      :class="{ 'text-right': items.length > 0 }"
+      class="st-hint"
     >
       Maximaal {{ maxItems }}
     </p>

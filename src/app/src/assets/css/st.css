@@ -333,3 +333,190 @@
 .st-chip [data-slot="base"]:hover {
   color: var(--st-ink);
 }
+
+/* ---------- Card (.card, .ch, .tg, .acts, .cb): field groups, list items, body fields ----------
+ * StCard: root > .st-card-head (grip slot, toggle button, actions) + .st-card-body. */
+.st-card {
+  min-width: 0;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-r-lg);
+  background: var(--st-surface);
+  transition: border-color 0.15s;
+}
+.st-card:hover {
+  border-color: var(--st-line-2);
+}
+.st-card--selected,
+.st-card--selected:hover {
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 1px var(--st-accent);
+}
+.st-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px 4px 4px;
+}
+.st-card-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--st-r-sm);
+  background: none;
+  color: var(--st-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.st-card-toggle:hover {
+  background: var(--st-hover);
+}
+.st-card-toggle:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 0;
+}
+.st-card-chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--st-muted);
+  transition: transform 0.15s;
+}
+.st-card-toggle[aria-expanded="false"] .st-card-chev {
+  transform: rotate(-90deg);
+}
+.st-card-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-card-summary,
+.st-card-badge {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--st-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The summary gives way first, then the title; the badge ("4 velden") stays whole. */
+.st-card-summary {
+  flex: 0 1000 auto;
+}
+.st-card-badge {
+  flex: none;
+}
+/* Actions (.acts): 28x28 icon buttons, always visible. */
+.st-card-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  color: var(--st-muted);
+}
+.st-card-actions [data-slot="base"],
+.st-card-action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--st-r);
+  color: var(--st-muted);
+}
+.st-card-actions [data-slot="base"]:hover,
+.st-card-action:hover {
+  background: var(--st-hover);
+  color: var(--st-ink);
+}
+.st-card-action [data-slot="leadingIcon"] {
+  width: 16px;
+  height: 16px;
+}
+.st-card-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--st-line);
+}
+
+/* ---------- Card list (.stack-gap) and add button (.add) ---------- */
+.st-card-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.st-card-list > * {
+  min-width: 0;
+}
+.st-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed var(--st-line-2);
+  border-radius: var(--st-r-lg);
+  background: none;
+  color: var(--st-ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.st-add:hover:not(:disabled) {
+  border-color: var(--st-ink-2);
+  color: var(--st-ink);
+  background: var(--st-sunken);
+}
+.st-add:focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 2px;
+}
+.st-add:disabled {
+  color: var(--st-dim);
+  cursor: not-allowed;
+}
+.st-add > * {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Block props popover: fields and groups 16px apart, 20px panel inset ----------
+ * Each [data-prop] root stays a direct child of the popover (page-click e2e). */
+.st-props {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 0 0 20px;
+}
+.st-props > :not(.st-props-title) {
+  margin: 0 20px;
+}
+.st-props > :first-child:not(.st-props-title) {
+  margin-top: 16px;
+}
+.st-props-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 14px 20px;
+  font-size: 15px;
+  background: var(--st-surface);
+  border-bottom: 1px solid var(--st-line);
+}

@@ -28,22 +28,12 @@ const sectionLabel = computed(() => {
 </script>
 
 <template>
-  <Collapsible
+  <StCard
     v-if="formItem.children"
-    :label="sectionLabel"
-    :default-open="true"
-    class="w-full"
+    :title="sectionLabel"
+    :badge="visibleChildren.length > 0 ? $t('studio.form.section.propertyCount', visibleChildren.length) : undefined"
+    default-open
   >
-    <template #badge>
-      <UBadge
-        v-if="visibleChildren.length > 0"
-        variant="subtle"
-        size="xs"
-      >
-        {{ $t('studio.form.section.propertyCount', visibleChildren.length) }}
-      </UBadge>
-    </template>
-
     <div class="st-fields">
       <FormSection
         v-for="childKey in visibleChildren"
@@ -52,7 +42,7 @@ const sectionLabel = computed(() => {
         :form-item="formItem.children[childKey]"
       />
     </div>
-  </Collapsible>
+  </StCard>
 
   <FormInput
     v-else

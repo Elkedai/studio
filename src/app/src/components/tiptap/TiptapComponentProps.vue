@@ -204,21 +204,21 @@ function normalizePropsTree(tree: FormTree): FormTree {
   <div
     ref="root"
     tabindex="-1"
-    class="p-3 min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
+    class="st-props p-3 min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
     @click.stop
   >
     <!-- Header -->
     <div
       v-if="!hideTitle"
-      class="text-sm font-mono font-semibold text-highlighted mb-2"
+      class="st-props-title text-sm font-mono font-semibold text-highlighted mb-2"
     >
       {{ titleCase(componentName).replace(/^U /, '') }} properties
     </div>
 
     <!-- Props list -->
     <template v-if="formTreeWithValues">
-      <!-- data-prop falls through to the field's root element (no wrapper: the theme styles fields as direct
-           children of this popover, see elkedai-theme.css). -->
+      <!-- data-prop falls through to the field's or group's root element, a direct child of this popover:
+           `.st-props` stacks them 16px apart with the panel inset (st.css). -->
       <FormSection
         v-for="formItem in Object.values(formTreeWithValues[componentName].children || {}).filter(item => !item.hidden)"
         :key="formItem.id"

@@ -255,53 +255,24 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
           :class="isBodyTab ? 'px-4 pt-4' : 'px-4 pt-3 pb-4'"
         >
           <!-- Body tab: its fields are one collapsible group styled like the content blocks below. -->
-          <div
+          <StCard
             v-if="isBodyTab"
             data-slot="body-fields"
-            class="rounded-[0.625rem] border border-default bg-default px-3 py-2.5"
+            :open="!bodyFieldsCollapsed"
+            :title="activeTabConfig?.fieldsLabel || activeTabConfig?.label || ''"
+            :summary="bodyFieldsCollapsed && bodyFieldsSummary ? bodyFieldsSummary : undefined"
+            :badge="$t('studio.tiptap.element.props.fieldsCount', activeTabFields.length)"
+            body-id="elk-body-fields"
+            :toggle-attrs="{ 'data-slot': 'body-fields-toggle' }"
+            @update:open="(open?: boolean) => bodyFieldsCollapsed = !open"
           >
-            <button
-              type="button"
-              class="group flex w-full min-w-0 min-h-7 items-center gap-2 -mx-1 px-1 rounded-md hover:bg-muted/50 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              :aria-expanded="!bodyFieldsCollapsed"
-              aria-controls="elk-body-fields"
-              data-slot="body-fields-toggle"
-              @click="bodyFieldsCollapsed = !bodyFieldsCollapsed"
-            >
-              <UIcon
-                aria-hidden="true"
-                :name="bodyFieldsCollapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
-                class="size-3.5 text-muted group-hover:text-default transition-colors duration-150"
-              />
-              <span class="text-[13px] font-medium text-default shrink-0">
-                {{ activeTabConfig?.fieldsLabel || activeTabConfig?.label }}
-              </span>
-              <span
-                v-if="bodyFieldsCollapsed && bodyFieldsSummary"
-                class="min-w-0 truncate text-[13px] text-muted"
-              >· {{ bodyFieldsSummary }}</span>
-              <UBadge
-                color="neutral"
-                variant="subtle"
-                size="xs"
-                class="shrink-0"
-              >
-                {{ $t('studio.tiptap.element.props.fieldsCount', activeTabFields.length) }}
-              </UBadge>
-            </button>
-            <div
-              v-show="!bodyFieldsCollapsed"
-              id="elk-body-fields"
-              class="mt-1 ml-3.5 pl-3 pt-2 pb-1 border-l border-muted"
-            >
-              <FormSchemaBased
-                v-model="tabFrontmatter"
-                :collection-name="collection.name"
-                :schema="collection.schema as Draft07"
-                :fields="activeTabFields"
-              />
-            </div>
-          </div>
+            <FormSchemaBased
+              v-model="tabFrontmatter"
+              :collection-name="collection.name"
+              :schema="collection.schema as Draft07"
+              :fields="activeTabFields"
+            />
+          </StCard>
           <FormSchemaBased
             v-else
             v-model="tabFrontmatter"
