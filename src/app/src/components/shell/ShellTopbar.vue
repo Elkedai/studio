@@ -27,7 +27,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
 
 <template>
   <header
-    class="fixed top-0 right-0 h-14 flex items-center gap-2 pl-2 pr-3 bg-muted border-b border-default"
+    class="st-topbar fixed top-0 right-0 h-14"
     :class="{ 'motion-safe:transition-[left] motion-safe:duration-200 motion-safe:ease-[ease]': !isResizingNav }"
     :style="{ left: `${navWidth}px` }"
   >
@@ -36,7 +36,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
         :icon="panelOpen ? 'i-lucide-panel-left-dashed' : 'i-lucide-panel-left'"
         color="neutral"
         variant="ghost"
-        size="sm"
+        class="st-ib"
         :aria-label="panelLabel"
         :aria-expanded="panelOpen"
         @click="togglePanel"
@@ -46,16 +46,16 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
     <!-- Pages teleport their breadcrumb in here; the item actions stay in the editor panel. -->
     <div
       :ref="setCrumbTarget"
-      class="flex min-w-0 flex-1 items-center gap-2"
+      class="st-topbar-crumbs"
     />
 
-    <div class="flex shrink-0 items-center gap-1">
-      <ShellDeviceToggle class="mr-1" />
+    <div class="st-topbar-actions">
+      <ShellDeviceToggle />
       <UTooltip :text="syncTooltip">
         <UButton
           :icon="preferences.syncEditorAndRoute ? 'i-lucide-link' : 'i-lucide-unlink'"
           variant="ghost"
-          size="sm"
+          class="st-ib"
           :color="preferences.syncEditorAndRoute ? 'info' : 'neutral'"
           :aria-label="t('studio.tooltips.syncEditor')"
           :aria-pressed="preferences.syncEditorAndRoute"
@@ -69,7 +69,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
         <UButton
           icon="i-lucide-sparkles"
           variant="ghost"
-          size="sm"
+          class="st-ib"
           :color="preferences.enableAICompletion ? 'info' : 'neutral'"
           :aria-label="aiLabel"
           :aria-pressed="preferences.enableAICompletion"
@@ -81,7 +81,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
         icon="i-lucide-eye"
         color="neutral"
         variant="ghost"
-        size="sm"
+        class="st-btn-sm"
         @click="closeStudio"
       />
       <UButton
@@ -89,7 +89,7 @@ const aiLabel = computed(() => preferences.value.enableAICompletion ? t('studio.
         :label="$t('studio.buttons.review')"
         color="primary"
         :variant="context.draftCount.value > 0 ? 'solid' : 'soft'"
-        size="sm"
+        class="st-btn-sm"
         to="/review"
         :disabled="context.draftCount.value === 0"
         icon="i-lucide-file-diff"

@@ -11,7 +11,7 @@ const inTopbar = computed(() => enabled.value && !!crumbTarget.value)
 <template>
   <template v-if="inTopbar">
     <Teleport :to="crumbTarget!">
-      <div class="min-w-0 max-w-full flex items-center rounded-lg bg-accented/60 px-2 py-1">
+      <div class="st-crumbs">
         <slot />
       </div>
     </Teleport>

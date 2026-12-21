@@ -18,7 +18,7 @@ import ContentPageMeta from './ContentPageMeta.vue'
 import { useTiptapEditor } from '../../../composables/useTiptapEditor'
 import { useTiptapEditorAI } from '../../../composables/useTiptapEditorAI'
 import type { NestedOptions, RuleContext } from '@tiptap/extension-drag-handle'
-import { excludeFrontmatterRule } from '../../../utils/tiptap/drag-handle'
+import { excludeFrontmatterRule, dragHandleOffset } from '../../../utils/tiptap/drag-handle'
 import { nodeReference } from '../../../utils/tiptap/drag-handle-reference'
 import { DragHandleReset } from '../../../utils/tiptap/extensions/drag-handle-reset'
 import { useSectionHighlight } from '../../../composables/useSectionHighlight'
@@ -88,6 +88,12 @@ const tabPanelAttrs = computed(() => tabsLayout.value
 const TabPanel: FunctionalComponent<{ attrs: Record<string, unknown> | null }> = (panelProps, { slots }) =>
   panelProps.attrs ? h('div', panelProps.attrs, slots.default?.()) : slots.default?.()
 TabPanel.props = ['attrs']
+// Elkedai: panel head (design system `.ph`) above the tabs: page title and its address.
+const panelTitle = computed(() => {
+  const title = tabFrontmatter.value?.title ?? document.value?.title
+  return typeof title === 'string' && title.trim() ? title : props.draftItem.fsPath.split('/').pop()?.replace(/\.md$/, '')
+})
+const panelPath = computed(() => typeof document.value?.path === 'string' ? document.value.path : undefined)
 
 const {
   customHandlers,
@@ -99,7 +105,18 @@ const {
 } = useTiptapEditor()
 
 // Elkedai: the node the drag handle is on (set before TipTap positions the handle), see nodeReference.
-const dragHandle: { pos: number | null } = { pos: null }
+const dragHandle: { pos: number | null, onBlock: boolean } = { pos: null, onBlock: false }
+// Elkedai: on a component block the handle covers the card's grip column (see dragHandleOffset). The hover event
+// comes before TipTap positions the handle, so `onBlock` is current when the offset is computed.
+const dragHandleOptions = {
+  strategy: 'fixed' as const,
+  offset: ({ rects }: { rects: { reference: { height: number }, floating: { width: number, height: number } } }) =>
+    dragHandleOffset(dragHandle.onBlock, rects),
+}
+function onDragHandleHover(event: { node: { type?: string }, pos: number }) {
+  dragHandle.pos = event.pos
+  dragHandle.onBlock = event.node.type === 'element'
+}
 
 const nestedDragHandle: NestedOptions = {
   // Default edge detection makes handles unreachable for D&D.
@@ -229,11 +246,23 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
       :current-content="currentContent"
     />
 
+    <div
+      v-if="tabsLayout"
+      class="st-panel-head"
+    >
+      <h2 class="st-panel-title">
+        {{ panelTitle }}<span
+          v-if="panelPath"
+          class="st-panel-path"
+        >{{ panelPath }}</span>
+      </h2>
+    </div>
+
     <ContentEditorTabs
       v-if="tabsLayout"
       v-model:active="activeTab"
       :layout="tabsLayout"
-      class="sticky top-0 z-10 bg-default"
+      class="sticky top-0 z-10"
     />
 
     <TabPanel :attrs="tabPanelAttrs">
@@ -252,7 +281,8 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         <div
           v-if="activeTabFields.length && tabFrontmatter && collection && !isAIContextFile"
           data-slot="page-fields"
-          :class="isBodyTab ? 'px-4 pt-4' : 'px-4 pt-3 pb-4'"
+          class="st-panel-body"
+          :class="{ 'st-panel-body--above-editor': isBodyTab }"
         >
           <!-- Body tab: its fields are one collapsible group styled like the content blocks below. -->
           <StCard
@@ -288,7 +318,7 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
         v-show="!tabsLayout || activeTab === tabsLayout.bodyKey"
         v-slot="{ editor }"
         v-model="tiptapJSON"
-        class="mb-4 ml-1"
+        class="st-editor"
         content-type="json"
         :handlers="customHandlers"
         :image="false"
@@ -341,10 +371,10 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
           v-slot="{ ui }"
           :editor="editor"
           :nested="nestedDragHandle"
-          :options="{ strategy: 'fixed' }"
+          :options="dragHandleOptions"
           class="fixed!"
           :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
-          @hover="dragHandle.pos = $event.pos"
+          @hover="onDragHandleHover"
           @node-change="setSelectedNode"
         >
           <UDropdownMenu
@@ -361,8 +391,9 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
               active-variant="soft"
               size="sm"
               icon="i-lucide-grip-vertical"
+              aria-label="Verslepen of blokmenu"
               :active="open"
-              :class="ui.handle()"
+              :class="[ui.handle(), 'st-grip']"
             />
           </UDropdownMenu>
         </UEditorDragHandle>

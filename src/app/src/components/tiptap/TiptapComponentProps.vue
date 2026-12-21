@@ -204,13 +204,13 @@ function normalizePropsTree(tree: FormTree): FormTree {
   <div
     ref="root"
     tabindex="-1"
-    class="st-props p-3 min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
+    class="st-props min-w-[400px] max-w-[500px] not-prose overflow-y-auto max-h-[400px] relative focus:outline-2 focus:-outline-offset-2 focus:outline-(--ui-text-highlighted)"
     @click.stop
   >
     <!-- Header -->
     <div
       v-if="!hideTitle"
-      class="st-props-title text-sm font-mono font-semibold text-highlighted mb-2"
+      class="st-props-title"
     >
       {{ titleCase(componentName).replace(/^U /, '') }} properties
     </div>

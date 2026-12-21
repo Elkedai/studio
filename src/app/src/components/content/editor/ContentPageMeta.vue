@@ -153,7 +153,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="px-3 pt-3 pb-1 space-y-3 text-sm">
+  <div class="st-page-meta space-y-3 text-sm">
     <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1">
       <dt class="text-muted">
         Slug

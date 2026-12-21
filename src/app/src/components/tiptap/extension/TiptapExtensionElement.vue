@@ -76,6 +76,7 @@ const componentName = computed(() => getComponentLabel(componentTag.value, compo
 const slots = computed(() => componentMeta.value?.meta.slots || [])
 const hasSlots = computed(() => nodeProps.node.content.size > 0)
 const componentProps = computed(() => nodeProps.node.attrs.props || {})
+const propsCount = computed(() => Object.keys(componentProps.value).length)
 const componentMeta = computed(() => host.meta.editor.components.get().find(c => kebabCase(c.name) === kebabCase(componentTag.value)))
 
 // Nuxt UI Components bindings
@@ -147,119 +148,113 @@ function updateComponentProps(props: Record<string, unknown>) {
 </script>
 
 <template>
-  <NodeViewWrapper as="div">
+  <!-- Elkedai: a block is a design system card (`.card`/`.ch`/`.cb`, st.css): grip, toggle, actions, then its slots.
+       The grip column is a static icon; the editor's drag handle lands exactly on it on hover (dragHandleOffset).
+       The head keeps mousedown from ProseMirror: else a click there puts the cursor in the first
+       child, opening it too. -->
+  <NodeViewWrapper
+    as="div"
+    class="st-block st-card"
+    :class="{ 'st-card--selected': openPropsPopover }"
+    :data-state="hasSlots && !collapsed ? 'open' : 'closed'"
+  >
     <div
-      class="my-3"
+      class="st-card-head"
       :contenteditable="false"
+      @mousedown.prevent
+      @click="onToggleCollapse"
     >
-      <div
-        class="group flex items-center justify-between px-2 py-1.5 rounded-md border border-transparent hover:border-muted hover:bg-muted/50 cursor-pointer transition-all duration-150"
-        @mousedown.prevent
+      <span
+        class="st-block-grip"
+        aria-hidden="true"
+      >
+        <UIcon name="i-lucide-grip-vertical" />
+      </span>
+
+      <!-- The name is a real button, so the header works from the keyboard too (WCAG 2.1.1). -->
+      <button
+        type="button"
+        class="st-card-toggle"
+        :aria-expanded="hasSlots ? !collapsed : undefined"
+        :aria-controls="hasSlots ? slotsId : undefined"
+        :aria-haspopup="hasSlots ? undefined : 'dialog'"
         @click="onToggleCollapse"
       >
-        <!-- Elkedai: the name is a real button, so the header works from the keyboard too (WCAG 2.1.1). -->
-        <button
-          type="button"
-          class="flex items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          :aria-expanded="hasSlots ? !collapsed : undefined"
-          :aria-controls="hasSlots ? slotsId : undefined"
-          :aria-haspopup="hasSlots ? undefined : 'dialog'"
-          @click="onToggleCollapse"
+        <UIcon
+          aria-hidden="true"
+          :name="hasSlots ? 'i-lucide-chevron-down' : displayIcon"
+          class="st-card-chev"
+        />
+        <span class="st-card-title">{{ displayName }}</span>
+        <span
+          v-if="propsCount > 0"
+          class="st-card-badge"
+        >{{ propsCount }} {{ propsCount === 1 ? $t('studio.tiptap.element.prop') : $t('studio.tiptap.element.props.label') }}</span>
+      </button>
+
+      <div class="st-card-actions">
+        <UTooltip
+          v-if="slots.length > 1 && hasUnusedSlots"
+          :text="$t('studio.tiptap.element.addSlot')"
         >
-          <UIcon
-            v-if="hasSlots"
-            aria-hidden="true"
-            :name="collapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
-            class="size-3.5 text-muted group-hover:text-default transition-all duration-150"
-            :class="{ 'text-dimmed': collapsed }"
-          />
-          <UIcon
-            v-else
-            aria-hidden="true"
-            :name="displayIcon"
-            class="size-3.5 text-muted group-hover:text-default transition-colors duration-150"
-            :class="{ 'text-dimmed': collapsed }"
-          />
-
-          <span
-            class="text-xs font-mono font-medium text-muted group-hover:text-default transition-colors duration-150"
-            :class="{ 'text-dimmed': collapsed }"
-          >
-            {{ displayName }}
-          </span>
-
-          <UBadge
-            v-if="Object.keys(componentProps).length > 0"
+          <UButton
+            variant="ghost"
             color="neutral"
-            variant="subtle"
-            size="xs"
-          >
-            {{ Object.keys(componentProps).length }} {{ Object.keys(componentProps).length === 1 ? $t('studio.tiptap.element.prop') : $t('studio.tiptap.element.props.label') }}
-          </UBadge>
-        </button>
+            class="st-card-action"
+            icon="i-lucide-plus"
+            :disabled="!isEditable"
+            :aria-label="$t('studio.tiptap.element.addSlot')"
+            @click="onAddSlot"
+          />
+        </UTooltip>
 
-        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
-          <UTooltip :text="$t('studio.tiptap.element.addSlot')">
+        <UPopover
+          v-model:open="openPropsPopover"
+          :content="popoverContent"
+        >
+          <UTooltip
+            :text="$t('studio.tiptap.element.editProps')"
+            :disabled="openPropsPopover"
+          >
             <UButton
-              v-if="slots.length > 1 && hasUnusedSlots"
               variant="ghost"
-              size="2xs"
-              class="text-muted hover:text-default"
-              icon="i-lucide-plus"
+              color="neutral"
+              class="st-card-action"
+              icon="i-lucide-pencil"
               :disabled="!isEditable"
-              :aria-label="$t('studio.tiptap.element.addSlot')"
-              @click="onAddSlot"
+              :aria-label="$t('studio.tiptap.element.editProps')"
+              @click.stop
             />
           </UTooltip>
 
-          <UPopover
-            v-model:open="openPropsPopover"
-            :content="popoverContent"
-          >
-            <UTooltip
-              :text="$t('studio.tiptap.element.editProps')"
-              :disabled="openPropsPopover"
-            >
-              <UButton
-                variant="ghost"
-                size="2xs"
-                class="text-muted hover:text-default"
-                icon="i-lucide-sliders-horizontal"
-                :disabled="!isEditable"
-                :aria-label="$t('studio.tiptap.element.editProps')"
-                @click.stop
-              />
-            </UTooltip>
-
-            <template #content>
-              <TiptapComponentProps
-                :node="node"
-                :update-props="updateComponentProps"
-                :focus-prop="focusProp ?? undefined"
-                @focused="focusProp = null"
-              />
-            </template>
-          </UPopover>
-
-          <UTooltip :text="$t('studio.tiptap.element.delete')">
-            <UButton
-              variant="ghost"
-              size="2xs"
-              class="text-muted hover:text-default"
-              icon="i-lucide-trash"
-              :disabled="!isEditable"
-              :aria-label="$t('studio.tiptap.element.delete')"
-              @click="onDelete"
+          <template #content>
+            <TiptapComponentProps
+              :node="node"
+              :update-props="updateComponentProps"
+              :focus-prop="focusProp ?? undefined"
+              @focused="focusProp = null"
             />
-          </UTooltip>
-        </div>
+          </template>
+        </UPopover>
+
+        <UTooltip :text="$t('studio.tiptap.element.delete')">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            class="st-card-action"
+            icon="i-lucide-trash"
+            :disabled="!isEditable"
+            :aria-label="$t('studio.tiptap.element.delete')"
+            @click="onDelete"
+          />
+        </UTooltip>
       </div>
     </div>
     <div
       v-if="hasSlots"
       v-show="!collapsed"
       :id="slotsId"
-      class="ml-5 mt-2"
+      class="st-card-body st-block-body"
     >
       <NodeViewContent />
     </div>

@@ -515,8 +515,276 @@
   top: 0;
   z-index: 1;
   margin: 0;
-  padding: 14px 20px;
+  padding: 12px 20px;
+  font-family: var(--font-sans);
   font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--st-ink);
   background: var(--st-surface);
   border-bottom: 1px solid var(--st-line);
+}
+
+/* ---------- Top bar (.topbar, .crumbs, .seg) ----------
+ * ShellTopbar: panel toggle, breadcrumb (teleported into .st-topbar-crumbs), device switch and actions. */
+.st-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 16px;
+  background: var(--st-surface);
+  border-bottom: 1px solid var(--st-line);
+}
+.st-topbar-crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.st-topbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+/* Icon button (.ib) and small button (.btn.sm) in the top bar. */
+.st-ib {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--st-r);
+}
+.st-ib [data-slot="leadingIcon"],
+.st-btn-sm [data-slot="leadingIcon"] {
+  width: 16px;
+  height: 16px;
+}
+.st-btn-sm {
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--st-r);
+  font-size: 13px;
+  font-weight: 500;
+}
+.st-crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--st-muted);
+  white-space: nowrap;
+}
+.st-crumbs [data-slot="list"] {
+  gap: 6px;
+}
+.st-crumbs [data-slot="link"] {
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--st-muted);
+}
+.st-crumbs [data-slot="link"]:hover {
+  color: var(--st-ink);
+}
+/* The last crumb is the current page (Nuxt UI only sets aria-current with its `active` prop). */
+.st-crumbs [data-slot="item"]:last-child [data-slot="link"] {
+  font-weight: 600;
+  color: var(--st-ink);
+}
+/* The root crumb's folder icon: not in the design system. */
+.st-crumbs [data-slot="linkLeadingIcon"] {
+  display: none;
+}
+.st-crumbs [data-slot="separatorIcon"] {
+  width: 14px;
+  height: 14px;
+  color: var(--st-dim);
+}
+.st-crumbs [data-slot="item"] [data-slot="base"] {
+  color: var(--st-muted);
+}
+/* Segmented toggle (.seg): pressed state comes from aria-pressed. */
+.st-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-r);
+  background: var(--st-canvas);
+}
+.st-seg-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--st-r-sm);
+  background: none;
+  color: var(--st-muted);
+}
+.st-seg-btn:hover {
+  background: var(--st-hover);
+  color: var(--st-ink);
+}
+.st-seg-btn[aria-pressed="true"],
+.st-seg-btn[aria-pressed="true"]:hover {
+  background: var(--st-surface);
+  color: var(--st-ink);
+  box-shadow: 0 0 0 1px var(--st-line);
+}
+.st-seg-btn [data-slot="leadingIcon"] {
+  width: 16px;
+  height: 16px;
+}
+.st-seg-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--st-line-2);
+}
+
+/* ---------- Editor panel: head (.ph), tabs (.tabs/.tab), body (.pb) ---------- */
+.st-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 12px 0 20px;
+}
+.st-panel-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--st-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-panel-path {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--st-dim);
+}
+.st-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px 0;
+  overflow-x: auto;
+  background: var(--st-surface);
+  /* The bottom line as an inset shadow: the active bar (a child) paints over it, as in the design system,
+     without the row's overflow clipping a bar that would otherwise hang 1px into a border. */
+  box-shadow: inset 0 -1px 0 var(--st-line);
+}
+.st-tab {
+  position: relative;
+  flex: none;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--st-r-sm) var(--st-r-sm) 0 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--st-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-tab:hover {
+  color: var(--st-ink);
+}
+.st-tab[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--st-ink);
+}
+.st-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--st-ink);
+}
+/* Inside the scrolling tab row: an inset ring, so it is not clipped. */
+.st-tab:focus-visible {
+  outline: 2px solid var(--st-accent) !important;
+  outline-offset: -2px !important;
+}
+/* Panel body (.pb): 20px inset. Above the page editor only top and sides (the editor follows). */
+.st-panel-body {
+  padding: 20px;
+}
+.st-panel-body--above-editor {
+  padding-bottom: 0;
+}
+.st-page-meta {
+  padding: 20px 20px 0;
+}
+
+/* ---------- Blocks in the page editor (.card/.ch/.cb with a grip) ----------
+ * TiptapExtensionElement: NodeViewWrapper.st-block.st-card > .st-card-head + .st-block-body (the slots).
+ * The editor keeps a 52px gutter for the drag handle next to text; a card reaches 32px into it, so its edge lines
+ * up with the fields above (20px panel inset) and its grip column sits where the handle is placed. */
+.st-editor {
+  margin-bottom: 20px;
+}
+.st-block {
+  margin-block: 8px;
+  margin-left: -32px;
+}
+/* Nested blocks sit inside their parent's body (or a slot's text gutter): no reach into the gutter there. */
+.st-block-body .st-block {
+  margin-left: 0;
+}
+.st-block-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  color: var(--st-dim);
+}
+.st-block-grip > * {
+  width: 16px;
+  height: 16px;
+}
+.st-block .st-card-head {
+  cursor: pointer;
+  user-select: none;
+}
+.st-block-body {
+  display: block;
+}
+/* The editor's drag handle, sized as the design system grip (24x32) so it covers the grip column exactly. */
+.st-grip {
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--st-r-sm);
+  color: var(--st-dim);
+}
+.st-grip:hover,
+.st-grip[data-state="open"] {
+  background: var(--st-hover);
+  color: var(--st-ink);
+}
+.st-grip [data-slot="leadingIcon"] {
+  width: 16px;
+  height: 16px;
 }

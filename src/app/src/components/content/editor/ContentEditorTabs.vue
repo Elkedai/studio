@@ -29,11 +29,12 @@ function onKeydown(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
+  <!-- Elkedai: design system `.tabs`/`.tab` (st.css): text tabs, the active one ink with a 2px bar. -->
   <div
     ref="list"
     role="tablist"
     aria-label="Pagina-onderdelen"
-    class="flex gap-1 border-b border-default px-2 overflow-x-auto"
+    class="st-tabs"
   >
     <button
       v-for="(tab, index) in layout.tabs"
@@ -41,22 +42,13 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :key="tab.key"
       type="button"
       role="tab"
+      class="st-tab"
       :aria-selected="active === tab.key"
       aria-controls="elk-tabpanel"
       :tabindex="active === tab.key ? 0 : -1"
-      class="flex items-center gap-1.5 px-3 py-2 -mb-px text-sm whitespace-nowrap border-b-2 rounded-t focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-      :class="active === tab.key
-        ? 'border-primary text-highlighted font-medium'
-        : 'border-transparent text-muted hover:text-default'"
       @click="active = tab.key"
       @keydown="onKeydown($event, index)"
     >
-      <UIcon
-        v-if="tab.icon"
-        :name="tab.icon"
-        class="size-4"
-        aria-hidden="true"
-      />
       {{ tab.label }}
     </button>
   </div>
