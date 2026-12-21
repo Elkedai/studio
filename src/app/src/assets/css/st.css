@@ -752,9 +752,19 @@
   margin-block: 8px;
   margin-left: -32px;
 }
-/* Nested blocks sit inside their parent's body (or a slot's text gutter): no reach into the gutter there. */
+/* Nested blocks reach into their slot's 32px text gutter too, so cards line up with the slot label
+ * instead of being indented; the handle still lands on their grip column. */
 .st-block-body .st-block {
-  margin-left: 0;
+  margin-left: -32px;
+}
+/* The section title slot always shows first in a block, whatever its position in the markdown
+ * (visual order only: the file keeps its slot order). */
+.st-block-body > [data-node-view-content] {
+  display: flex;
+  flex-direction: column;
+}
+.st-block-body > [data-node-view-content] > .st-slot[data-slot-name="title"] {
+  order: -1;
 }
 .st-block-grip {
   display: grid;

@@ -381,6 +381,7 @@ watch(() => `${document.value?.id}-${props.draftItem.version}-${props.draftItem.
           :nested="nestedDragHandle"
           :options="dragHandleOptions"
           class="fixed!"
+          :ui="{ root: 'transition-none' }"
           :get-referenced-virtual-element="() => nodeReference(editor.view, dragHandle.pos)"
           @hover="onDragHandleHover"
           @node-change="setSelectedNode"

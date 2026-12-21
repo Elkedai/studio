@@ -55,7 +55,12 @@ function deleteSlot() {
 </script>
 
 <template>
-  <NodeViewWrapper as="div">
+  <!-- Elkedai: slot name exposed so st.css can show the section title slot first (visual order only). -->
+  <NodeViewWrapper
+    as="div"
+    class="st-slot"
+    :data-slot-name="slotName"
+  >
     <div class="my-2">
       <div
         v-if="showSlotSelection"
